@@ -1,6 +1,6 @@
 # Telecode Evals
 
-**Open-source LLM evaluation engine: datasets, scorers, regression gates and HTML reports.**
+**Private LLM evaluation engine: datasets, scorers, regression gates and HTML reports.**
 
 Change the model, the prompt, the agent configuration or the logic — and see in numbers whether
 the system got better or worse. A gate in CI stops the release when it got worse.
@@ -23,8 +23,11 @@ Project page: <https://aitelecode.com/evals> · Russian: [README.ru.md](README.r
 
 ## Install
 
+The repository is private: access is by invitation only. After you are invited
+(and your SSH key is added to GitHub):
+
 ```bash
-pip install telecode-evals
+pip install "git+ssh://git@github.com/<owner>/telecode-evals.git"
 ```
 
 Python 3.11+ on Windows, macOS or Linux. For the Node.js example: Node.js 23.6+ (it runs
@@ -235,4 +238,5 @@ Tests never touch the network: the Anthropic SDK traffic goes through a fake tra
 
 ## License
 
-MIT © Vyacheslav Proshchenko
+Proprietary. © 2026 Vyacheslav Proshchenko. All rights reserved — see [LICENSE](LICENSE).
+Do not share the code outside the people invited to the repository.

@@ -14,7 +14,7 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
 
 ## Stage 1 — done
 
-- `pyproject.toml` (hatchling, version from `__init__.py`), MIT license, `.gitignore`.
+- `pyproject.toml` (hatchling, version from `__init__.py`), license (MIT at first, proprietary since 22.12.2026), `.gitignore`.
 - `config.py`: pydantic models for every target, scorer, `run`, `gates`, `pricing`;
   clear errors; `temperature`/`top_p`/`top_k` rejected for Claude targets, chain steps and
   judges; the fast run cannot be enabled from the config or `--set`; `--set key=value` overrides.
@@ -150,9 +150,16 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
 - **Judge option `use_expected`** (default true): model-routing keeps the route label in
   `expected`, which must not be shown to the judge as a reference answer.
 - **The demo bot got stop words and fact keywords** after its own eval showed two wrong facts.
-- **GitHub login is unknown**: `site/index.html` links to `https://github.com/YOUR-LOGIN/telecode-evals`
+- **GitHub login is unknown**: the install line in both READMEs uses `<owner>` (the page no longer links to GitHub)
   — replace before publishing (and add `Repository` to `[project.urls]`).
 - **Commits are authored as "Vyacheslav Proshchenko <noreply@aitelecode.com>"** (no personal
   e-mail on the server); amend before pushing if another address is wanted.
 - **Credentials:** the SDK resolves `ANTHROPIC_API_KEY` (or an `ant auth login` profile); a missing
   credential is a configuration error (exit 2) with a hint, raised only when a request must be sent.
+
+## 22.12.2026 — the project is closed (owner's decision)
+
+- Private GitHub repository, access only for invited people; proprietary `LICENSE` (all rights reserved).
+- No PyPI: `Private :: Do Not Upload` in classifiers makes PyPI reject any upload.
+- READMEs install from the private repository with `git+ssh`; the project page no longer links to
+  the code or shows `pip install` (publishing it is up to the owner).

@@ -1,4 +1,4 @@
-"""Telecode Evals — open-source LLM evaluation engine."""
+"""Telecode Evals — private LLM evaluation engine."""
 
 __version__ = "0.1.0"
 
