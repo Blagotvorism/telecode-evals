@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telecode Evals — open-source LLM evaluation engine</title>
+<meta name="description" content="Run eval suites through your LLM system, score answers, compare runs and block regressions in CI. Claude calls go in Message Batches at half price.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <span class="tag">Open source · MIT · Python 3.11+</span>
+  <h1>Telecode Evals</h1>
+  <p class="lead">An evaluation engine for LLM systems. Change the model, the prompt or the logic —
+  and see in numbers whether the system got better or worse. A gate in CI stops the release
+  when it got worse.</p>
+  <div class="actions">
+    <a class="button primary" href="demo/report.html">See a demo report</a>
+    <a class="button" href="https://github.com/YOUR-LOGIN/telecode-evals">Source on GitHub</a>
+  </div>
+
+  <h2>What it does</h2>
+  <div class="grid">
+    <div class="card"><h3>Suites in YAML</h3><p>Examples in JSONL, one config per suite. Dialogs, context for RAG, tags.</p></div>
+    <div class="card"><h3>Any system</h3><p>Claude directly, chains of calls, an HTTP endpoint, a Python function or any command — Node.js and TypeScript included.</p></div>
+    <div class="card"><h3>Batches by default</h3><p>Claude requests go in Message Batches at half price. Interrupted runs continue without paying twice.</p></div>
+    <div class="card"><h3>Real metrics</h3><p>Accuracy, confusion matrix, weighted critical errors, model judges, ranking, groundedness, cost.</p></div>
+    <div class="card"><h3>Regression gates</h3><p>Compare with a baseline; exit code 1 when a gate fails. Markdown summary for pull requests.</p></div>
+    <div class="card"><h3>One-file reports</h3><p>A self-contained HTML report with filters, light and dark theme, no external resources.</p></div>
+  </div>
+
+  <h2>Install</h2>
+  <pre><code>pip install telecode-evals</code></pre>
+
+  <h2>Five-minute start</h2>
+  <pre><code>tcevals init evals                 # a suite template
+tcevals validate evals/suite.yaml  # check config and data
+tcevals run evals --mock           # no model calls, no key
+tcevals run evals                  # Message Batches (half price)
+tcevals baseline set latest
+tcevals compare                    # baseline vs latest, gates
+tcevals report latest -o report.html</code></pre>
+  <p class="note">Need an answer right away? <code>tcevals run evals --fast</code> sends the same
+  requests as regular API calls — at the full price.</p>
+
+  <h2>A suite</h2>
+  <pre><code>name: safety-classifier
+dataset: data.jsonl
+target:
+  type: anthropic
+  model: claude-haiku-5-5
+  system_file: system.md
+  effort: low
+scorers:
+  - type: classification
+    labels: [safe, unsafe]
+    critical: { expected: unsafe, predicted: safe }
+gates:
+  accuracy: { min: 0.90 }
+  critical_rate: { max: 0.02 }
+  regression: { max_drop: 0.03 }</code></pre>
+
+  <h2>Plug in your project</h2>
+  <p>A thin entry point calls the same code as production — prompt building, retrieval, routing —
+  without Telegram, the database or payments. It prints the request; Telecode Evals sends it in a
+  batch and scores the answer.</p>
+  <pre><code>target:
+  type: command
+  command: ["node", "evals/eval-entry.ts"]
+  mode: request</code></pre>
+
+  <footer>Telecode Evals · by Vyacheslav Proshchenko · <a href="demo/report.html">demo report</a>
+  (demo data, produced without model calls)</footer>
+</main>
+</body>
+</html>

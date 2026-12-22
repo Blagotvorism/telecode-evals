@@ -98,8 +98,9 @@ def _ranking(units: list[UnitResult], name: str) -> dict[str, float | None]:
 
 def compute(record: RunRecord, suite: Suite) -> dict[str, Any]:
     units = record.results
-    names = suite.scorer_names
-    primary = names[0]
+    active = suite.active_scorers
+    names = [s.name or s.type for s in active]
+    primary = names[0] if names else ""
     total = len(units)
     statuses: defaultdict[str, int] = defaultdict(int)
     for unit in units:
@@ -112,6 +113,7 @@ def compute(record: RunRecord, suite: Suite) -> dict[str, Any]:
         "items": len({u.item_id for u in units}),
         "units": total,
         "primary_scorer": primary,
+        "inactive_scorers": suite.inactive_scorer_names,
         "accuracy": _rate(units, primary),
         "error_rate": (statuses["error"] + statuses["skipped"]) / total if total else None,
         "refusal_rate": statuses["refusal"] / total if total else None,
@@ -131,7 +133,7 @@ def compute(record: RunRecord, suite: Suite) -> dict[str, Any]:
         "scorers": {},
         "tags": {},
     }
-    for config, name in zip(suite.scorers, names, strict=True):
+    for config, name in zip(active, names, strict=True):
         scored = [u.scores.get(name) for u in units]
         entry: dict[str, Any] = {
             "type": config.type,
@@ -148,7 +150,7 @@ def compute(record: RunRecord, suite: Suite) -> dict[str, Any]:
         metrics["scorers"][name] = entry
     critical = [
         metrics["scorers"][n]["classification"]
-        for c, n in zip(suite.scorers, names, strict=True)
+        for c, n in zip(active, names, strict=True)
         if isinstance(c, ClassificationScorer) and c.critical
     ]
     metrics["critical_rate"] = critical[0]["critical_rate"] if critical else None

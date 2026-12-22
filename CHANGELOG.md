@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/),
+versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] — 2026-12-22
+
+First release.
+
+### Added
+
+- Suites in YAML, examples in JSONL with line-numbered validation and personal-data warnings.
+- Targets: `anthropic`, `chain` (several steps, routing with `model_by`), `command` (`request` and
+  `answer` modes, multi-step entry points, no shell), `python`, `http`, `openai_compat`, `mock`.
+- Message Batches as the default way to call Claude: chunking, budget reserved before every
+  batch, state saved right after sending, collection by the next run, one retry of failed or
+  expired requests, `tcevals batches` and `tcevals batches cancel`.
+- Fast run (`--fast`): the same requests as regular API calls at the full price, enabled only per
+  command. Mock mode (`--mock`) for runs without a key.
+- Scorers: exact, contains, regex, json_schema, numeric, classification, judge, grounded,
+  ranking, command, pii_check; `step` to score one step of a chain.
+- Metrics: accuracy, pass rate per scorer, confusion matrix, precision/recall/F1, critical and
+  weighted error rates, refusals, latency p50/p95, cost, judge spend, tokens, tags, stability.
+- Run store, baseline, comparison of any two runs, gates with exit codes 0 / 1 / 2.
+- Self-contained HTML report and Markdown summary for pull requests.
+- Price table for Claude 4.5, 4.6 and 5.5 models with the batch discount.
+- Demo suites: safety-classifier, model-routing, node-project (TypeScript); entry-point
+  templates for TypeScript and Python; CI workflow and an example evaluation gate.

@@ -32,3 +32,11 @@ pytest --cov                                       # coverage must stay >= 85%
 - Keys come only from the environment or `.env`; they never reach runs, cache, batch state,
   logs or reports. `.env` and `.tcevals/` are git-ignored.
 - Version lives only in `src/telecode_evals/__init__.py`.
+
+## Layout
+
+- `src/telecode_evals/`: `config.py` (suite models), `dataset.py`, `targets/` (build requests or
+  answer), `runner.py` (rounds, modes), `batch.py` / `direct.py` (sending), `scoring.py` +
+  `scorers/`, `metrics.py`, `store.py`, `compare.py` (gates), `report/` (HTML, Markdown), `cli.py`.
+- `examples/` — three demo suites; `templates/` — entry points; `site/` — project page
+  (published with `evals-publish` on the server of aitelecode.com).

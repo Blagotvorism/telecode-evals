@@ -1,0 +1,7 @@
+{
+  "name": "node-project-example",
+  "private": true,
+  "type": "module",
+  "description": "A tiny TypeScript bot connected to Telecode Evals through `target: command`",
+  "engines": { "node": ">=23.6" }
+}

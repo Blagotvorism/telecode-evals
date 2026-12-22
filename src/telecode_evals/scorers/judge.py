@@ -67,6 +67,7 @@ class ModelJudge:
         self.step = config.step
         self.grounded = isinstance(config, GroundedScorer)
         self.criteria = config.criteria if isinstance(config, JudgeScorer) else GROUNDED_CRITERIA
+        self.use_expected = isinstance(config, JudgeScorer) and config.use_expected
 
     def prompt(self, item: Item, response: Response) -> str | None:
         """None when the example cannot be judged (grounded without context)."""
@@ -75,7 +76,7 @@ class ModelJudge:
         parts = [f"Criteria:\n{self.criteria}", f"Input:\n{item.input_text()}"]
         if item.context is not None:
             parts.append(f"Context:\n{item.context_text()}")
-        if item.expected is not None and not self.grounded:
+        if item.expected is not None and self.use_expected:
             parts.append(f"Reference answer:\n{as_text(item.expected)}")
         parts.append(f"Answer to evaluate:\n{as_text(answer_value(response, self.step))}")
         return "\n\n".join(parts)
@@ -101,7 +102,7 @@ class ModelJudge:
         if self.grounded:
             context = normalize_label(item.context_text())
             ok = bool(text) and all(word in context for word in text.split())
-        elif isinstance(item.expected, str):
+        elif self.use_expected and isinstance(item.expected, str):
             ok = normalize_label(item.expected) in text
         else:
             ok = bool(text)

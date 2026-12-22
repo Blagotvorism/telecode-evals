@@ -47,7 +47,7 @@ Sender = Callable[..., Any]
 
 def build_scorers(loaded: LoadedSuite) -> list[AnyScorer]:
     scorers: list[AnyScorer] = []
-    for config in loaded.suite.scorers:
+    for config in loaded.suite.active_scorers:
         if isinstance(config, ExactScorer):
             scorers.append(Exact(config))
         elif isinstance(config, ContainsScorer):

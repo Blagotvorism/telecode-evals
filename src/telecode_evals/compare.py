@@ -101,7 +101,19 @@ def check_gates(
     gates: dict[str, Gate], metrics: dict[str, Any], baseline: dict[str, Any] | None
 ) -> list[GateResult]:
     results: list[GateResult] = []
+    inactive = set(metrics.get("inactive_scorers") or [])
     for name, gate in gates.items():
+        scorer = name.split(".")[1] if name.startswith("scorers.") else None
+        if scorer in inactive:
+            results.append(
+                GateResult(
+                    name=name,
+                    metric=name,
+                    skipped=True,
+                    message=f"scorer `{scorer}` is off in this run (its chain step is disabled)",
+                )
+            )
+            continue
         if name == "regression":
             metric = gate.metric or "accuracy"
             value = metric_value(metrics, metric)

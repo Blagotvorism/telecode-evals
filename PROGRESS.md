@@ -10,7 +10,7 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
 | 3 | Scorers and metrics | done |
 | 4 | Store, compare, gates | done |
 | 5 | Reports | done |
-| 6 | Demos, CI gate, docs, project page | in progress |
+| 6 | Demos, CI gate, docs, project page | done — waiting for the owner's "готово" before the final commit |
 
 ## Stage 1 — done
 
@@ -80,6 +80,35 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
   and `compare`. Tests: structure snapshot, no external resources, escaping of user content.
 - Checked by eye in headless Chrome: layout, escaping and the filters work.
 
+## Stage 6 — done (not committed yet: the final commit waits for the owner's "готово")
+
+- `examples/safety-classifier`: 80 synthetic requests (40 safe / 40 unsafe, 18 borderline,
+  part in Russian); unsafe ones only at the level of the request category.
+- `examples/model-routing`: 74 questions, `target: chain` (Haiku 5.5 classifies, `model_by`
+  routes to Haiku 5.5 or Sonnet 5.5); main scorer = answer quality (judge), second = routing.
+  The "all on Sonnet" variant is a `--set` away; the routing scorer and its gate are then off.
+- `examples/node-project`: a TypeScript bot (`bot.ts`, `eval-entry.ts`, no build step) wired
+  in `request` mode and in `answer` mode with `FAKE_LLM=1`.
+- `templates/eval-entry.ts`, `templates/eval-entry.py`.
+- `.github/workflows/evals.yml`: only by hand or with the `run-evals` label, batches, no fast run,
+  PR comment + HTML artifact, skipped for forks without the secret, batch state kept in cache.
+- `README.md` + `README.ru.md` (install, 5-minute start, suite format, modes, plugging in a
+  project, production data, CI gate, commands, cost); `docs/report.png` — a real screenshot.
+- `site/`: `index.html`, `style.css`, `demo/report.html` (mock run, marked as demo data);
+  relative paths only.
+- `CHANGELOG.md` v0.1.0. `python -m build` + `twine check` pass; a clean install from the wheel
+  runs `init → run --mock → report`.
+
+### SPEC §14 — checked in the repository
+
+| Criterion | Status |
+|---|---|
+| All CLI commands on the three demos without a key (`--mock`, `FAKE_LLM=1`, TypeScript via `command`) | done (tests) |
+| Coverage ≥ 85 %, ruff and mypy clean | done: 96.5 %, 169 tests |
+| README in two languages with install, quick start, suite format, plugging in, CI gate, screenshot | done |
+| Package builds and passes `twine check` | done |
+| CHANGELOG with v0.1.0, version only in `__init__.py` | done |
+
 ## Decisions made
 
 - **Built on the Linux server, not on Windows.** The owner asked to start the work here.
@@ -116,5 +145,14 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
 - **A mock target reports no latency** (nothing ran), so the report shows no fake 0 ms chart.
 - **Weighted errors are shown per example, not as a percentage** — with a critical weight above
   1 the value can exceed 1.
+- **Scorers of a disabled chain step are off for that run**, and gates on them are skipped with
+  a reason — otherwise the "all on Sonnet" comparison of model-routing would fail by design.
+- **Judge option `use_expected`** (default true): model-routing keeps the route label in
+  `expected`, which must not be shown to the judge as a reference answer.
+- **The demo bot got stop words and fact keywords** after its own eval showed two wrong facts.
+- **GitHub login is unknown**: `site/index.html` links to `https://github.com/YOUR-LOGIN/telecode-evals`
+  — replace before publishing (and add `Repository` to `[project.urls]`).
+- **Commits are authored as "Vyacheslav Proshchenko <noreply@aitelecode.com>"** (no personal
+  e-mail on the server); amend before pushing if another address is wanted.
 - **Credentials:** the SDK resolves `ANTHROPIC_API_KEY` (or an `ant auth login` profile); a missing
   credential is a configuration error (exit 2) with a hint, raised only when a request must be sent.

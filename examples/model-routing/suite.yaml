@@ -1,0 +1,45 @@
+name: model-routing
+description: Haiku decides how hard a question is; easy ones stay on Haiku, hard ones go to Sonnet
+dataset: data.jsonl
+
+target:
+  type: chain
+  steps:
+    classify:
+      model: claude-haiku-5-5
+      system_file: classify.md
+      prompt_template: "{{ input }}"
+      max_tokens: 1024
+      effort: low
+    answer:
+      model: claude-sonnet-5-5          # used when routing is switched off
+      system_file: answer.md
+      prompt_template: "{{ input }}"
+      max_tokens: 2048
+      effort: low
+      model_by:
+        from: classify
+        map: { simple: claude-haiku-5-5, complex: claude-sonnet-5-5 }
+        default: claude-sonnet-5-5
+
+scorers:
+  - type: judge                         # main scorer: is the final answer good?
+    name: quality
+    model: claude-sonnet-5-5
+    effort: low
+    use_expected: false                 # `expected` is the route label, not a reference answer
+    criteria: "The answer is correct, complete for the question and not padded."
+  - type: classification                # was the question routed correctly?
+    name: route
+    step: classify                      # off when the classify step is disabled
+    labels: [simple, complex]
+    critical: { expected: complex, predicted: simple }   # a hard question sent to the small model
+    critical_weight: 3
+
+run:
+  mode: batch
+  max_cost_usd: 1.00
+
+gates:
+  accuracy: { min: 0.90 }                 # answer quality
+  scorers.route.pass_rate: { min: 0.85 }  # skipped when routing is switched off

@@ -1,0 +1,28 @@
+name: node-project
+description: "A TypeScript bot connected through target command (request mode)"
+dataset: data.jsonl
+
+target:
+  type: command
+  command: ["node", "eval-entry.ts"]   # no shell; Node.js 23.6+ runs .ts without a build
+  mode: request                        # the bot builds the request, Telecode Evals sends it in a batch
+  timeout_s: 30
+
+scorers:
+  - type: contains                     # main scorer: the answer mentions the key facts
+    name: facts
+  - type: grounded                     # the answer relies only on the context of the example
+    name: grounded
+    model: claude-sonnet-5-5
+
+run:
+  mode: batch
+  max_cost_usd: 0.50
+
+gates:
+  accuracy: { min: 0.85 }
+  scorers.grounded.pass_rate: { min: 0.90 }
+
+# Without a key, two ways:
+#   tcevals run examples/node-project --mock
+#   FAKE_LLM=1 tcevals run examples/node-project --mock --set target.mode=answer

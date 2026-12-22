@@ -259,6 +259,7 @@ class JudgeParams(_Strict):
 class JudgeScorer(_ScorerBase, JudgeParams):
     type: Literal["judge"]
     criteria: str
+    use_expected: bool = True  # false when `expected` is not a reference answer (e.g. a label)
 
 
 class GroundedScorer(_ScorerBase, JudgeParams):
@@ -409,6 +410,20 @@ class Suite(_Strict):
     @property
     def scorer_names(self) -> list[str]:
         return [s.name or s.type for s in self.scorers]
+
+    def scorer_active(self, scorer: ScorerConfig) -> bool:
+        """A scorer of a chain step is off when that step is disabled in this run."""
+        if scorer.step is None or not isinstance(self.target, ChainTarget):
+            return True
+        return self.target.steps[scorer.step].enabled
+
+    @property
+    def active_scorers(self) -> list[ScorerConfig]:
+        return [s for s in self.scorers if self.scorer_active(s)]
+
+    @property
+    def inactive_scorer_names(self) -> list[str]:
+        return [s.name or s.type for s in self.scorers if not self.scorer_active(s)]
 
 
 def _is_metric(key: str, scorer_names: list[str]) -> bool:

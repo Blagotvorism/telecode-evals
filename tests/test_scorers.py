@@ -420,3 +420,19 @@ def test_compute_handles_empty(tmp_path: Path) -> None:
     record = RunRecord(id="x", suite="demo", created_at="t", mode="mock", package_version="0")
     metrics = compute(record, loaded.suite)
     assert metrics["accuracy"] is None and metrics["cost_total_usd"] is None
+
+
+def test_judge_without_expected(tmp_path: Path) -> None:
+    fake = _verdict_fake([])
+    suite = claude_suite(
+        scorers=[{"type": "exact"}, {"type": "judge", "criteria": "c", "use_expected": False}]
+    )
+    run_suite(tmp_path / "a", suite, [{"id": "a", "input": "q", "expected": "simple"}], fake=fake)
+    judge_prompt = fake.batch_params[1]["messages"][0]["content"]
+    assert "Reference answer" not in judge_prompt
+    mock = mock_run(
+        tmp_path / "b",
+        [{"type": "judge", "criteria": "c", "use_expected": False}],
+        [{"id": "a", "input": "q", "expected": "simple", "meta": {"mock_output": "a long answer"}}],
+    )
+    assert mock.results[0].scores["judge"].passed
