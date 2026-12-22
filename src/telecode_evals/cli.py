@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Annotated
 
@@ -9,10 +10,16 @@ import typer
 from dotenv import load_dotenv
 
 from telecode_evals import __version__
+from telecode_evals.batch import cancel_batch, describe_states
 from telecode_evals.checks import check_suite
+from telecode_evals.claude_client import ClaudeUnavailable, HttpClientFactory, make_client
 from telecode_evals.config import ConfigError, load_suite
 from telecode_evals.dataset import DatasetError
+from telecode_evals.records import RunMode
+from telecode_evals.runner import RunOptions, execute
 from telecode_evals.scaffold import create_suite, ensure_gitignore
+from telecode_evals.store import FileRunStore
+from telecode_evals.summary import print_summary
 
 EXIT_OK = 0
 EXIT_GATES = 1
@@ -98,9 +105,63 @@ def validate(
 @app.command()
 def run(
     suite: Annotated[Path, typer.Argument(help="Path to suite.yaml or its folder.")],
+    set_: Annotated[
+        list[str] | None, typer.Option("--set", help="Override a config value: key=value.")
+    ] = None,
+    label: Annotated[str | None, typer.Option("--label", help="Name of the run.")] = None,
+    limit: Annotated[int | None, typer.Option("--limit", min=1, help="First N items.")] = None,
+    tag: Annotated[
+        list[str] | None, typer.Option("--tag", help="Only items with this tag.")
+    ] = None,
+    no_cache: Annotated[bool, typer.Option("--no-cache", help="Ignore cached answers.")] = False,
+    mock: Annotated[
+        bool, typer.Option("--mock", help="No model calls: answers from the dataset.")
+    ] = False,
+    fast: Annotated[
+        bool,
+        typer.Option(
+            "--fast",
+            help="Fast run: regular API calls, answers at once, FULL price (2x batches).",
+        ),
+    ] = False,
+    store_dir: Annotated[
+        Path, typer.Option("--store-dir", help="Where runs, cache and batch state live.")
+    ] = Path(".tcevals"),
 ) -> None:
-    """Run the suite."""
-    _not_ready("run")
+    """Run the suite. Claude requests go in Message Batches unless --fast or --mock."""
+    if mock and fast:
+        _echo_error("--mock and --fast cannot be used together")
+        raise typer.Exit(EXIT_CONFIG)
+    try:
+        loaded = load_suite(suite, set_ or [])
+        checked = check_suite(loaded)
+    except (ConfigError, DatasetError) as exc:
+        _echo_error(str(exc))
+        raise typer.Exit(EXIT_CONFIG) from exc
+    for warning in checked.warnings:
+        typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW)
+    mode: RunMode = (
+        "fast" if fast else "mock" if mock or loaded.suite.run.mode == "mock" else "batch"
+    )
+    options = RunOptions(
+        mode=mode,
+        no_cache=no_cache,
+        limit=limit,
+        tags=tag or [],
+        label=label,
+        store_dir=store_dir,
+        progress=lambda msg: typer.secho(msg, fg=typer.colors.CYAN, err=True),
+    )
+    try:
+        record = asyncio.run(execute(loaded, checked.items, options))
+    except ConfigError as exc:
+        _echo_error(str(exc))
+        raise typer.Exit(EXIT_CONFIG) from exc
+    path = FileRunStore(store_dir).save(record)
+    print_summary(record)
+    typer.echo(f"saved: {path}")
+    if record.status == "interrupted":
+        raise typer.Exit(EXIT_GATES)
 
 
 @app.command()
@@ -125,16 +186,48 @@ def report(run_ref: Annotated[str, typer.Argument(metavar="RUN")]) -> None:
 
 
 @batches_app.callback()
-def batches_list(ctx: typer.Context) -> None:
-    """List pending batches."""
-    if ctx.invoked_subcommand is None:
-        _not_ready("batches")
+def batches_list(
+    ctx: typer.Context,
+    suite: Annotated[str | None, typer.Option("--suite", help="Only this suite.")] = None,
+    store_dir: Annotated[Path, typer.Option("--store-dir")] = Path(".tcevals"),
+) -> None:
+    """List batches that were sent but not collected yet."""
+    ctx.obj = store_dir
+    if ctx.invoked_subcommand is not None:
+        return
+    pending = describe_states(store_dir, suite)
+    if not pending:
+        typer.echo("no pending batches")
+        return
+    for entry in pending:
+        typer.echo(
+            f"{entry['batch_id']}  suite={entry['suite']}  requests={entry['requests']}  "
+            f"sent={entry['created_at']}"
+        )
+    typer.echo("collect them by running the same `tcevals run` again")
 
 
 @batches_app.command("cancel")
-def batches_cancel(batch_id: Annotated[str, typer.Argument()]) -> None:
-    """Cancel a pending batch."""
-    _not_ready("batches cancel")
+def batches_cancel(ctx: typer.Context, batch_id: Annotated[str, typer.Argument()]) -> None:
+    """Cancel a pending batch at Anthropic and forget it locally."""
+    store_dir: Path = ctx.obj or Path(".tcevals")
+    try:
+        found = asyncio.run(_cancel(store_dir, batch_id))
+    except ClaudeUnavailable as exc:
+        _echo_error(str(exc))
+        raise typer.Exit(EXIT_CONFIG) from exc
+    typer.echo(f"canceled {batch_id}" + ("" if found else " (it was not in the local list)"))
+
+
+async def _cancel(store_dir: Path, batch_id: str) -> bool:
+    client = make_client(http_client_factory=_HTTP_CLIENT_FACTORY)
+    try:
+        return await cancel_batch(client, store_dir, batch_id)
+    finally:
+        await client.close()
+
+
+_HTTP_CLIENT_FACTORY: HttpClientFactory | None = None  # tests only
 
 
 def main() -> None:

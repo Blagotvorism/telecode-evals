@@ -105,6 +105,10 @@ def test_parse_override_errors() -> None:
         parse_override("a=[1")
     assert parse_override("a.b=null") == (["a", "b"], None)
     assert parse_override("a=") == (["a"], "")
+    assert parse_override("t=answer: {{ input }}") == (["t"], "answer: {{ input }}")
+    assert parse_override("t=key: value") == (["t"], "key: value")
+    assert parse_override("t={a: 1}") == (["t"], {"a": 1})
+    assert parse_override("t=[1, 2]") == (["t"], [1, 2])
 
 
 def test_apply_overrides_creates_and_rejects_lists() -> None:

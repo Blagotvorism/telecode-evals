@@ -447,10 +447,17 @@ def parse_override(text: str) -> tuple[list[str], Any]:
     parts = [p for p in key.strip().split(".") if p]
     if not parts:
         raise ConfigError(f"--set {text!r}: empty key")
+    stripped = raw_value.strip()
+    if not stripped:
+        return parts, ""
     try:
-        value = yaml.safe_load(raw_value) if raw_value.strip() else ""
+        value = yaml.safe_load(raw_value)
     except yaml.YAMLError as exc:
-        raise ConfigError(f"--set {text!r}: cannot parse value: {exc}") from exc
+        if stripped.startswith(("[", "{")):
+            raise ConfigError(f"--set {text!r}: cannot parse value: {exc}") from exc
+        return parts, raw_value  # plain text such as a prompt template
+    if isinstance(value, dict) and not stripped.startswith("{"):
+        return parts, raw_value  # "answer: {{ input }}" is text, not a mapping
     return parts, value
 
 
