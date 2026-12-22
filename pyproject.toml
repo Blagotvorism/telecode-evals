@@ -53,6 +53,8 @@ tcevals = "telecode_evals.cli:main"
 
 [project.urls]
 Homepage = "https://aitelecode.com/evals"
+Repository = "https://github.com/Blagotvorism/telecode-evals"
+Issues = "https://github.com/Blagotvorism/telecode-evals/issues"
 
 [tool.hatch.version]
 path = "src/telecode_evals/__init__.py"
