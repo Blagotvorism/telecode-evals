@@ -1,0 +1,18 @@
+# secrets and local state — never commit
+.env
+.env.*
+!.env.example
+.tcevals/
+.venv/
+dist/
+build/
+report.html
+*.egg-info/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+node_modules/

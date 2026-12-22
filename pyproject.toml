@@ -1,0 +1,95 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "telecode-evals"
+dynamic = ["version"]
+description = "Open-source LLM evaluation engine: datasets, scorers, regression gates and HTML reports"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Vyacheslav Proshchenko" }]
+keywords = ["llm", "evaluation", "evals", "ai", "claude", "anthropic"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Testing",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "anthropic>=2.24,<3",
+    "httpx>=0.27",
+    "jinja2>=3.1",
+    "jsonschema>=4.20",
+    "pydantic>=2.6",
+    "python-dotenv>=1.0",
+    "pyyaml>=6.0",
+    "tenacity>=8.2",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "build",
+    "mypy",
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+    "respx",
+    "ruff",
+    "twine",
+    "types-jsonschema",
+    "types-PyYAML",
+]
+
+[project.scripts]
+tcevals = "telecode_evals.cli:main"
+
+[project.urls]
+Homepage = "https://aitelecode.com/evals"
+
+[tool.hatch.version]
+path = "src/telecode_evals/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/telecode_evals"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "examples", "templates", "README.md", "README.ru.md", "CHANGELOG.md", "LICENSE", "SPEC.md"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["telecode_evals"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = true
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "raise NotImplementedError"]
