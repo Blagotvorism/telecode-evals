@@ -5,16 +5,15 @@ build-backend = "hatchling.build"
 [project]
 name = "telecode-evals"
 dynamic = ["version"]
-description = "Private LLM evaluation engine: datasets, scorers, regression gates and HTML reports"
+description = "Open-source LLM evaluation engine: datasets, scorers, regression gates and HTML reports"
 readme = "README.md"
-license = "LicenseRef-Proprietary"
+license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Vyacheslav Proshchenko" }]
 keywords = ["llm", "evaluation", "evals", "ai", "claude", "anthropic"]
 classifiers = [
     "Development Status :: 3 - Alpha",
-    "Private :: Do Not Upload",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",

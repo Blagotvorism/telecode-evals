@@ -1,10 +1,8 @@
 # Telecode Evals — notes for Claude Code
 
-Private (proprietary, invitation-only) Python library and CLI (`tcevals`) for evaluating LLM systems: run a suite of
+Open-source Python library and CLI (`tcevals`) for evaluating LLM systems: run a suite of
 examples through a system, score the answers, compare runs and block regressions in CI.
 The source of truth is `SPEC.md`; progress is tracked in `PROGRESS.md`.
-The project is closed: private GitHub repository, no PyPI (the `Private :: Do Not Upload`
-classifier makes PyPI refuse an upload), no open-source license.
 
 ## Development commands
 
