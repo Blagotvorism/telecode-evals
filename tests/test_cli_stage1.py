@@ -108,3 +108,23 @@ def test_network_is_blocked_in_tests() -> None:
 
     with pytest.raises(RuntimeError, match="blocked"):
         socket.create_connection(("api.anthropic.com", 443))
+    with pytest.raises(RuntimeError, match="blocked"):
+        socket.socket().connect(("192.0.2.1", 443))
+    with pytest.raises(RuntimeError, match="blocked"):
+        socket.socket().connect(("127.0.0.1", 9))  # the fake API address
+
+
+def test_loopback_pair_is_allowed_in_tests() -> None:
+    """Windows asyncio connects a socket pair over 127.0.0.1; the guard must let it through."""
+    import socket
+
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen(1)
+    client = socket.socket()
+    client.connect(server.getsockname())
+    peer, _ = server.accept()
+    client.sendall(b"ok")
+    assert peer.recv(2) == b"ok"
+    for sock in (peer, client, server):
+        sock.close()
