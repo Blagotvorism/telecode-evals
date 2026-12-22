@@ -40,3 +40,31 @@ pytest --cov                                       # coverage must stay >= 85%
   `scorers/`, `metrics.py`, `store.py`, `compare.py` (gates), `report/` (HTML, Markdown), `cli.py`.
 - `examples/` — three demo suites; `templates/` — entry points; `site/` — project page
   (published with `evals-publish` on the server of aitelecode.com).
+
+## Repository and releases
+
+- GitHub: https://github.com/Blagotvorism/telecode-evals (public, MIT). The server pushes with a
+  deploy key for this repository only: host alias `github-telecode-evals` in `/root/.ssh/config`,
+  remote `origin`. Push only when the owner asks.
+- Releases: `v0.1.0` (first), `v0.1.1` (Windows fixes). A new release = version in
+  `src/telecode_evals/__init__.py` + a CHANGELOG entry + an annotated tag `vX.Y.Z`; never move a
+  pushed tag. PyPI: not uploaded yet — the owner puts the token into `/root/.pypirc` himself.
+- CI (`ci.yml`) runs on Ubuntu and Windows, Python 3.11–3.13. Failed tests show up as annotations
+  (`pytest-github-actions-annotate-failures`), readable through the public API without a login:
+  `api.github.com/repos/<repo>/check-runs/<job id>/annotations`.
+- Windows lessons: the asyncio Proactor loop connects a socket pair over 127.0.0.1, so the test
+  network guard allows loopback (except the fake API port 9); programs on Windows print CRLF, so
+  the `command` target normalizes output to LF.
+
+## Project page (`site/`)
+
+- Light design (22.12.2026): sticky nav, hero with the real `tcevals compare` output of the demo
+  suite run with `--mock`, stats, feature cards with inline SVG icons, three steps, terminal-style
+  code blocks, CTA. `favicon.svg` is the logo. No scripts, no external resources, no fonts from
+  CDNs; `prefers-reduced-motion` turns animations off.
+- `test_site_uses_relative_paths_only` guards it: relative links that exist, outgoing links only to
+  `github.com`, in-page anchors must have a matching `id`, no `<script>`.
+- Numbers on the page must stay true: 7 target types, 11 scorers, exit codes 0/1/2, −50 % batches.
+- Check the look before publishing: headless Chrome screenshots at 1366 px and 390 px
+  (`--force-prefers-reduced-motion`). Publish with `evals-publish /root/telecode-evals/site`.
+- Tests pass in an isolated network namespace: `unshare -n` + `ip link set lo up`, no API keys.

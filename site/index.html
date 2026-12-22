@@ -5,72 +5,209 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Telecode Evals — open-source LLM evaluation engine</title>
 <meta name="description" content="Run eval suites through your LLM system, score answers, compare runs and block regressions in CI. Claude calls go in Message Batches at half price.">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-  <span class="tag">Open source · MIT · Python 3.11+</span>
-  <h1>Telecode Evals</h1>
-  <p class="lead">An evaluation engine for LLM systems. Change the model, the prompt or the logic —
-  and see in numbers whether the system got better or worse. A gate in CI stops the release
-  when it got worse.</p>
-  <div class="actions">
-    <a class="button primary" href="demo/report.html">See a demo report</a>
-    <a class="button" href="https://github.com/Blagotvorism/telecode-evals">Source on GitHub</a>
+
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="#top" aria-label="Telecode Evals home">
+      <img src="favicon.svg" alt="" width="28" height="28">
+      <span>Telecode Evals</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#start">Start</a>
+      <a href="#plug">Your project</a>
+    </nav>
+    <a class="button small" href="https://github.com/Blagotvorism/telecode-evals">GitHub</a>
   </div>
+</header>
 
-  <h2>What it does</h2>
-  <div class="grid">
-    <div class="card"><h3>Suites in YAML</h3><p>Examples in JSONL, one config per suite. Dialogs, context for RAG, tags.</p></div>
-    <div class="card"><h3>Any system</h3><p>Claude directly, chains of calls, an HTTP endpoint, a Python function or any command — Node.js and TypeScript included.</p></div>
-    <div class="card"><h3>Batches by default</h3><p>Claude requests go in Message Batches at half price. Interrupted runs continue without paying twice.</p></div>
-    <div class="card"><h3>Real metrics</h3><p>Accuracy, confusion matrix, weighted critical errors, model judges, ranking, groundedness, cost.</p></div>
-    <div class="card"><h3>Regression gates</h3><p>Compare with a baseline; exit code 1 when a gate fails. Markdown summary for pull requests.</p></div>
-    <div class="card"><h3>One-file reports</h3><p>A self-contained HTML report with filters, light and dark theme, no external resources.</p></div>
-  </div>
+<main id="top">
 
-  <h2>Install</h2>
-  <pre><code>pip install telecode-evals</code></pre>
+  <section class="hero">
+    <div class="glow glow-a" aria-hidden="true"></div>
+    <div class="glow glow-b" aria-hidden="true"></div>
+    <div class="wrap hero-grid">
+      <div class="hero-text">
+        <span class="tag"><span class="dot"></span>Open source · MIT · Python 3.11+</span>
+        <h1>Know in numbers whether your <span class="grad">LLM system</span> got better.</h1>
+        <p class="lead">Telecode Evals runs a suite of examples through your system, scores every
+        answer and compares the run with a baseline. Change the model, the prompt or the logic —
+        a gate in CI stops the release when quality drops.</p>
+        <div class="actions">
+          <a class="button primary" href="demo/report.html">See a demo report</a>
+          <a class="button" href="https://github.com/Blagotvorism/telecode-evals">Source on GitHub</a>
+        </div>
+        <p class="install"><code>pip install telecode-evals</code></p>
+      </div>
 
-  <h2>Five-minute start</h2>
-  <pre><code>tcevals init evals                 # a suite template
-tcevals validate evals/suite.yaml  # check config and data
-tcevals run evals --mock           # no model calls, no key
-tcevals run evals                  # Message Batches (half price)
+      <figure class="window hero-window">
+        <div class="window-bar"><i></i><i></i><i></i><span>tcevals compare</span></div>
+<pre class="term"><span class="c-dim">compare  A: baseline  →  B: latest</span>
+  accuracy                  <span class="c-num">100.0%   100.0%</span>   0.0 pp
+  critical_rate               <span class="c-num">0.0%     0.0%</span>   0.0 pp
+  scorers.format.pass_rate  <span class="c-num">100.0%   100.0%</span>   0.0 pp
+<span class="c-dim">gates:</span>
+  <span class="c-ok">pass</span>  accuracy = 1 (min 0.9)
+  <span class="c-ok">pass</span>  critical_rate = 0 (max 0.02)
+  <span class="c-ok">pass</span>  regression = 1 (max_drop 0.03)
+  <span class="c-ok">pass</span>  cost_per_item_usd = 0 (max 0.002)
+<span class="c-dim">exit code 0</span></pre>
+        <figcaption>Demo suite <code>safety-classifier</code>, run with <code>--mock</code> (no model calls).</figcaption>
+      </figure>
+    </div>
+
+    <div class="wrap">
+      <ul class="stats">
+        <li><b>−50 %</b><span>Claude calls in Message Batches</span></li>
+        <li><b>7</b><span>target types, from Claude to any command</span></li>
+        <li><b>11</b><span>scorers, model judges included</span></li>
+        <li><b>0 · 1 · 2</b><span>exit codes for CI gates</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap section" id="features">
+    <p class="eyebrow">Features</p>
+    <h2>Everything a release decision needs</h2>
+    <div class="grid">
+      <article class="card">
+        <div class="icon i-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h5"/></svg></div>
+        <h3>Suites in YAML</h3>
+        <p>Examples in JSONL, one config per suite. Dialogs, context for RAG, tags and weights.</p>
+      </article>
+      <article class="card">
+        <div class="icon i-teal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7v10H4z M13 4h7v6h-7z M13 14h7v6h-7z M11 12h2"/></svg></div>
+        <h3>Any system</h3>
+        <p>Claude directly, chains of calls, an HTTP endpoint, a Python function or any command — Node.js and TypeScript included.</p>
+      </article>
+      <article class="card">
+        <div class="icon i-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4-8 4z M4 12l8 4 8-4 M4 16l8 4 8-4"/></svg></div>
+        <h3>Batches by default</h3>
+        <p>Requests to Claude go in Message Batches at half price. An interrupted run continues without paying twice.</p>
+      </article>
+      <article class="card">
+        <div class="icon i-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10 M10 20V4 M16 20v-7 M22 20H2"/></svg></div>
+        <h3>Real metrics</h3>
+        <p>Accuracy, confusion matrix, weighted critical errors, model judges, ranking, groundedness, cost.</p>
+      </article>
+      <article class="card">
+        <div class="icon i-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5"/></svg></div>
+        <h3>Regression gates</h3>
+        <p>Compare with a baseline; exit code 1 when a gate fails. A Markdown summary for pull requests.</p>
+      </article>
+      <article class="card">
+        <div class="icon i-rose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z M3 9h18 M8 13h4 M8 16h8"/></svg></div>
+        <h3>One-file reports</h3>
+        <p>A self-contained HTML report with filters, light and dark theme and no external resources.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="band" id="how">
+    <div class="wrap section">
+      <p class="eyebrow">How it works</p>
+      <h2>Three steps, every time you change something</h2>
+      <ol class="steps">
+        <li>
+          <span class="step-num">1</span>
+          <h3>Describe the suite</h3>
+          <p>Examples with expected answers, the system to call and the scorers. Check it for free with <code>--mock</code>.</p>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <h3>Run it in a batch</h3>
+          <p>Requests go to Claude in one Message Batch at half price. Need it now? <code>--fast</code> sends regular calls at the full price.</p>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <h3>Compare and gate</h3>
+          <p>Fix a baseline, compare every new run with it and let CI fail when accuracy or critical errors get worse.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="wrap section" id="start">
+    <p class="eyebrow">Five-minute start</p>
+    <h2>From zero to a gated run</h2>
+    <div class="two">
+      <figure class="window">
+        <div class="window-bar"><i></i><i></i><i></i><span>terminal</span></div>
+<pre><code>pip install telecode-evals
+tcevals init evals                 <span class="c-dim"># a suite template</span>
+tcevals validate evals/suite.yaml  <span class="c-dim"># check config and data</span>
+tcevals run evals --mock           <span class="c-dim"># no model calls, no key</span>
+tcevals run evals                  <span class="c-dim"># Message Batches (half price)</span>
 tcevals baseline set latest
-tcevals compare                    # baseline vs latest, gates
+tcevals compare                    <span class="c-dim"># baseline vs latest, gates</span>
 tcevals report latest -o report.html</code></pre>
-  <p class="note">Need an answer right away? <code>tcevals run evals --fast</code> sends the same
-  requests as regular API calls — at the full price.</p>
+      </figure>
+      <figure class="window">
+        <div class="window-bar"><i></i><i></i><i></i><span>evals/suite.yaml</span></div>
+<pre><code><span class="c-key">name:</span> safety-classifier
+<span class="c-key">dataset:</span> data.jsonl
+<span class="c-key">target:</span>
+  <span class="c-key">type:</span> anthropic
+  <span class="c-key">model:</span> claude-haiku-5-5
+  <span class="c-key">system_file:</span> system.md
+  <span class="c-key">effort:</span> low
+<span class="c-key">scorers:</span>
+  - <span class="c-key">type:</span> classification
+    <span class="c-key">labels:</span> [safe, unsafe]
+    <span class="c-key">critical:</span> { expected: unsafe, predicted: safe }
+<span class="c-key">gates:</span>
+  <span class="c-key">accuracy:</span> { min: 0.90 }
+  <span class="c-key">critical_rate:</span> { max: 0.02 }
+  <span class="c-key">regression:</span> { max_drop: 0.03 }</code></pre>
+      </figure>
+    </div>
+    <p class="note">Need an answer right away? <code>tcevals run evals --fast</code> sends the same
+    requests as regular API calls — at the full price.</p>
+  </section>
 
-  <h2>A suite</h2>
-  <pre><code>name: safety-classifier
-dataset: data.jsonl
-target:
-  type: anthropic
-  model: claude-haiku-5-5
-  system_file: system.md
-  effort: low
-scorers:
-  - type: classification
-    labels: [safe, unsafe]
-    critical: { expected: unsafe, predicted: safe }
-gates:
-  accuracy: { min: 0.90 }
-  critical_rate: { max: 0.02 }
-  regression: { max_drop: 0.03 }</code></pre>
+  <section class="wrap section" id="plug">
+    <div class="plug">
+      <div>
+        <p class="eyebrow">Your project</p>
+        <h2>Test the code that runs in production</h2>
+        <p>A thin entry point calls the same code as production — prompt building, retrieval,
+        routing — without Telegram, the database or payments. It prints the request; Telecode Evals
+        sends it in a batch and scores the answer.</p>
+      </div>
+      <figure class="window">
+        <div class="window-bar"><i></i><i></i><i></i><span>suite.yaml</span></div>
+<pre><code><span class="c-key">target:</span>
+  <span class="c-key">type:</span> command
+  <span class="c-key">command:</span> ["node", "evals/eval-entry.ts"]
+  <span class="c-key">mode:</span> request</code></pre>
+      </figure>
+    </div>
+  </section>
 
-  <h2>Plug in your project</h2>
-  <p>A thin entry point calls the same code as production — prompt building, retrieval, routing —
-  without Telegram, the database or payments. It prints the request; Telecode Evals sends it in a
-  batch and scores the answer.</p>
-  <pre><code>target:
-  type: command
-  command: ["node", "evals/eval-entry.ts"]
-  mode: request</code></pre>
+  <section class="wrap">
+    <div class="cta">
+      <h2>See what a report looks like</h2>
+      <p>Metrics, gates, every answer with its score — in one HTML file.</p>
+      <div class="actions center">
+        <a class="button primary" href="demo/report.html">Open the demo report</a>
+        <a class="button" href="https://github.com/Blagotvorism/telecode-evals">Star on GitHub</a>
+      </div>
+    </div>
+  </section>
 
-  <footer>Telecode Evals · by Vyacheslav Proshchenko · <a href="demo/report.html">demo report</a>
-  (demo data, produced without model calls)</footer>
 </main>
+
+<footer class="wrap footer">
+  <span>Telecode Evals · by Vyacheslav Proshchenko · MIT</span>
+  <span><a href="demo/report.html">Demo report</a> (demo data, produced without model calls) ·
+  <a href="https://github.com/Blagotvorism/telecode-evals">GitHub</a></span>
+</footer>
+
 </body>
 </html>

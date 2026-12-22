@@ -256,7 +256,9 @@ def test_site_uses_relative_paths_only() -> None:
     html = (site / "index.html").read_text("utf-8")
     for target in LINK.findall(html):
         assert not target.startswith("/"), target  # must work under /evals/
-        if target.startswith("http"):
+        if target.startswith("#"):
+            assert f'id="{target[1:]}"' in html, target  # an in-page anchor needs its target
+        elif target.startswith("http"):
             assert target.startswith("https://github.com/"), target  # only an outgoing link
         else:
             assert (site / target).exists(), target
