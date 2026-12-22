@@ -28,6 +28,7 @@ from telecode_evals.batch import BatchSender, BatchWaitTimeout
 from telecode_evals.budget import Budget, BudgetUnknownPrice
 from telecode_evals.cache import ResponseCache
 from telecode_evals.claude_client import ClaudeUnavailable, HttpClientFactory, make_client
+from telecode_evals.compare import check_gates
 from telecode_evals.config import ConfigError, LoadedSuite
 from telecode_evals.dataset import Item
 from telecode_evals.direct import FAST_WARNING, DirectSender
@@ -35,6 +36,7 @@ from telecode_evals.metrics import compute
 from telecode_evals.pricing import PriceTable
 from telecode_evals.records import RunMode, RunRecord, UnitResult
 from telecode_evals.scoring import Scoring
+from telecode_evals.store import FileRunStore
 from telecode_evals.targets import make_target
 from telecode_evals.targets.base import (
     ClaudeRequest,
@@ -232,6 +234,7 @@ class Runner:
         self.prices = PriceTable.load(loaded.suite.pricing)
         self.gateway = ClaudeGateway(loaded, options, self.prices)
         self.warnings: list[str] = []
+        self.baseline: RunRecord | None = None
 
     def _select(self, items: list[Item]) -> list[Item]:
         selected = items
@@ -369,6 +372,14 @@ class Runner:
             record.status = "interrupted"
             record.interrupted_reason = "budget: max_cost_usd reached, the rest was not sent"
         record.metrics = compute(record, self.loaded.suite)
+        baseline = FileRunStore(self.options.store_dir).baseline(record.suite)
+        self.baseline = baseline
+        record.gates = [
+            g.model_dump()
+            for g in check_gates(
+                self.loaded.suite.gates, record.metrics, baseline.metrics if baseline else None
+            )
+        ]
         return record
 
     def _worst_case_hint(self) -> str | None:

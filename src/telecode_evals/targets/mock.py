@@ -35,4 +35,4 @@ class MockTargetImpl:
         return None  # nothing to save: answers are free and instant
 
     async def invoke(self, item: Item, repeat: int) -> Response:
-        return Response(output=mock_answer(item), cost_usd=0.0, latency_ms=0.0)
+        return Response(output=mock_answer(item), cost_usd=0.0)  # no latency: nothing ran

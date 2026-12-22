@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telecode Evals — {{ record.suite }} — {{ record.label or record.id }}</title>
+<style>
+:root {
+  --bg: #f7f8fa; --panel: #ffffff; --text: #1c2230; --muted: #5d6677; --line: #e2e6ee;
+  --accent: #3b5bdb; --ok: #2b8a3e; --bad: #c92a2a; --warn: #b86e00; --track: #eef1f6;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2; --line: #2c3340;
+  --accent: #7b96ff; --ok: #51cf66; --bad: #ff6b6b; --warn: #fcc419; --track: #262c37;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2; --line: #2c3340;
+    --accent: #7b96ff; --ok: #51cf66; --bad: #ff6b6b; --warn: #fcc419; --track: #262c37;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; }
+h2 { font-size: 1.15rem; margin: 32px 0 12px; }
+.muted { color: var(--muted); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.tile .name { color: var(--muted); font-size: .8rem; font-family: var(--mono); overflow-wrap: anywhere; }
+.tile .val { font-size: 1.35rem; font-weight: 600; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .78rem;
+  border: 1px solid var(--line); }
+.badge.mode-fast { border-color: var(--warn); color: var(--warn); }
+.badge.ok { color: var(--ok); border-color: var(--ok); }
+.badge.bad { color: var(--bad); border-color: var(--bad); }
+.banner { border-left: 4px solid var(--warn); padding: 10px 14px; margin: 16px 0;
+  background: var(--panel); border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: .85rem; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+table + table { margin-top: 18px; }
+.better { color: var(--ok); } .worse { color: var(--bad); }
+.chart { width: 100%; max-width: 640px; height: auto; }
+.chart .bar { fill: var(--accent); } .chart .track { fill: var(--track); }
+.chart .axis, .chart .value { fill: var(--muted); font-size: 12px; }
+.matrix td.hit { font-weight: 700; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.filters button, #theme { background: var(--panel); color: var(--text); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; }
+.filters button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+details.ex { border-bottom: 1px solid var(--line); padding: 8px 4px; }
+details.ex summary { cursor: pointer; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+details.ex summary .id { font-family: var(--mono); font-weight: 600; }
+.block { margin: 10px 0 0; }
+.block h4 { margin: 0 0 4px; font-size: .8rem; color: var(--muted); text-transform: uppercase; }
+pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: 13px/1.45 var(--mono);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.warn { background: var(--warn); }
+footer { margin-top: 40px; color: var(--muted); font-size: .85rem; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>{{ record.suite }}{% if record.label %} · {{ record.label }}{% endif %}</h1>
+    <div class="muted">run {{ record.id }} · {{ record.created_at }} ·
+      <span class="badge mode-{{ record.mode }}" id="mode">{{ mode_text }}</span>
+      {% if record.status == "interrupted" %}<span class="badge bad">interrupted</span>{% endif %}
+    </div>
+  </div>
+  <button id="theme" type="button" aria-label="Toggle light/dark theme">Light / dark</button>
+</header>
+
+{% if demo %}
+<div class="banner" id="demo-note"><strong>Demo data.</strong> This report was produced without
+model calls (<code>--mock</code>): answers come from the dataset. Real runs show real numbers.</div>
+{% endif %}
+{% if record.status == "interrupted" %}
+<div class="banner" id="interrupted"><strong>Run interrupted:</strong> {{ record.interrupted_reason }}</div>
+{% endif %}
+
+<section id="summary">
+  <h2>Summary</h2>
+  <div class="grid">
+    {% for name, value in rows %}
+    <div class="panel tile"><div class="name">{{ name }}</div><div class="val">{{ value }}</div></div>
+    {% endfor %}
+  </div>
+  <p class="muted">Examples: {{ record.metrics.get("items", 0) }} · answers from cache:
+    {{ record.metrics.get("cached_units", 0) }} · batches: {{ record.batch_ids | length }}
+    · spent on API calls: {{ usd(record.spent_usd) }} (judge {{ usd(record.judge_spent_usd) }})</p>
+</section>
+
+{% if comparison %}
+<section id="comparison">
+  <h2>Comparison with {{ comparison.label_a or comparison.run_a }}</h2>
+  <div class="panel">
+  <table>
+    <thead><tr><th>metric</th><th class="num">baseline</th><th class="num">this run</th><th class="num">Δ</th></tr></thead>
+    <tbody>
+    {% for d in comparison.deltas %}
+      <tr><td>{{ d.metric }}</td>
+        <td class="num">{{ "—" if d.a is none else "%.4g" | format(d.a) }}</td>
+        <td class="num">{{ "—" if d.b is none else "%.4g" | format(d.b) }}</td>
+        <td class="num {{ 'better' if d.better is true else 'worse' if d.better is false else '' }}">
+          {{ "—" if d.delta is none else "%+.4g" | format(d.delta) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p>Broke: <strong>{{ comparison.broke | length }}</strong> · fixed: <strong>{{ comparison.fixed | length }}</strong>
+    · still failing: {{ comparison.still_failing | length }}</p>
+  {% for w in comparison.warnings %}<p class="muted">⚠ {{ w }}</p>{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if gates %}
+<section id="gates">
+  <h2>Gates</h2>
+  <div class="panel"><table><tbody>
+  {% for g in gates %}
+    <tr><td><span class="badge {{ 'ok' if g.ok and not g.skipped else 'bad' if not g.ok else '' }}">
+      {{ 'skip' if g.skipped else 'pass' if g.ok else 'FAIL' }}</span></td>
+      <td>{{ g.name }}</td><td class="muted">{{ g.bound }}</td><td>{{ g.message }}</td></tr>
+  {% endfor %}
+  </tbody></table></div>
+</section>
+{% endif %}
+
+{% if scorer_chart %}
+<section id="scorers">
+  <h2>Pass rate per scorer</h2>
+  <div class="panel">{{ scorer_chart | safe }}</div>
+</section>
+{% endif %}
+
+{% for name, cls in classifications %}
+<section class="classification" id="classification-{{ name }}">
+  <h2>Confusion matrix · {{ name }}</h2>
+  <div class="panel">
+  <table class="matrix">
+    <thead><tr><th>expected ↓ / predicted →</th>
+      {% for p in cls.labels %}<th class="num">{{ p }}</th>{% endfor %}<th class="num">(other)</th></tr></thead>
+    <tbody>
+    {% for e in cls.labels %}
+      <tr><th>{{ e }}</th>
+      {% for p in cls.labels + ["(other)"] %}
+        <td class="num {{ 'hit' if p == e else '' }}">{{ cls.confusion_matrix[e][p] }}</td>
+      {% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th>class</th><th class="num">precision</th><th class="num">recall</th><th class="num">F1</th><th class="num">support</th></tr></thead>
+    <tbody>
+    {% for label, m in cls.per_class.items() %}
+      <tr><td>{{ label }}</td><td class="num">{{ num(m.precision) }}</td><td class="num">{{ num(m.recall) }}</td>
+        <td class="num">{{ num(m.f1) }}</td><td class="num">{{ m.support }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if cls.critical %}
+  <p>Critical errors (expected <code>{{ cls.critical.expected }}</code>, predicted
+    <code>{{ cls.critical.predicted }}</code>): <strong>{{ cls.critical_errors }}</strong>
+    · critical rate {{ pct(cls.critical_rate) }} · weighted errors per example {{ num(cls.weighted_error_rate) }} (critical × {{ "%g" | format(cls.critical_weight) }})</p>
+  {% endif %}
+  </div>
+</section>
+{% endfor %}
+
+{% if latency_chart %}
+<section id="latency">
+  <h2>Latency</h2>
+  <div class="panel">{{ latency_chart | safe }}</div>
+</section>
+{% elif record.mode == "batch" %}
+<section id="latency">
+  <h2>Latency</h2>
+  <p class="muted">Not measured: answers came from Message Batches{% if record.batch_wait_s %}
+    (waited {{ "%.0f" | format(record.batch_wait_s) }} s for the batch){% endif %}. Use a fast run
+    (<code>--fast</code>) to measure response time.</p>
+</section>
+{% endif %}
+
+{% if tags %}
+<section id="tags">
+  <h2>By tag</h2>
+  <div class="panel"><table>
+    <thead><tr><th>tag</th><th class="num">examples</th><th class="num">accuracy</th></tr></thead>
+    <tbody>{% for tag, t in tags.items() %}
+      <tr><td>{{ tag }}</td><td class="num">{{ t.units }}</td><td class="num">{{ pct(t.accuracy) }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+
+<section id="examples">
+  <h2>Examples</h2>
+  <div class="filters" role="group" aria-label="Filter examples">
+    <button type="button" data-filter="all" aria-pressed="true">all ({{ units | length }})</button>
+    <button type="button" data-filter="failed" aria-pressed="false">failed ({{ units | rejectattr("passed") | list | length }})</button>
+    <button type="button" data-filter="broke" aria-pressed="false">broke ({{ units | selectattr("broke") | list | length }})</button>
+    <button type="button" data-filter="error" aria-pressed="false">errors ({{ units | selectattr("status", "in", ["error", "skipped"]) | list | length }})</button>
+    <button type="button" data-filter="refusal" aria-pressed="false">refusals ({{ units | selectattr("status", "equalto", "refusal") | list | length }})</button>
+  </div>
+  <div class="panel" id="example-list">
+  {% for u in units %}
+    <details class="ex" data-passed="{{ 'yes' if u.passed else 'no' }}" data-broke="{{ 'yes' if u.broke else 'no' }}"
+      data-status="{{ u.status }}">
+      <summary>
+        <span class="dot {{ 'ok' if u.passed else 'warn' if u.status == 'refusal' else 'bad' }}"></span>
+        <span class="id">{{ u.id }}{% if u.repeat %} #{{ u.repeat }}{% endif %}</span>
+        {% if u.status != "ok" %}<span class="badge bad">{{ u.status }}</span>{% endif %}
+        {% if u.broke %}<span class="badge bad">broke</span>{% endif %}
+        {% for t in u.tags %}<span class="badge">{{ t }}</span>{% endfor %}
+        <span class="muted">{{ u.answer[:80] }}</span>
+      </summary>
+      <div class="block"><h4>Input</h4><pre>{{ u.input }}</pre></div>
+      {% if u.context %}<div class="block"><h4>Context</h4><pre>{{ u.context }}</pre></div>{% endif %}
+      {% if u.expected %}<div class="block"><h4>Expected</h4><pre>{{ u.expected }}</pre></div>{% endif %}
+      <div class="block"><h4>Answer</h4><pre>{{ u.answer }}</pre></div>
+      {% if u.steps and u.steps | length > 1 %}
+      <div class="block"><h4>Steps</h4>{% for name, text in u.steps.items() %}<pre><strong>{{ name }}:</strong> {{ text }}</pre>{% endfor %}</div>
+      {% endif %}
+      {% if u.error %}<div class="block"><h4>Error</h4><pre>{{ u.error }}{% if u.refusal_category %} ({{ u.refusal_category }}){% endif %}</pre></div>{% endif %}
+      <div class="block"><h4>Verdicts</h4><table><tbody>
+      {% for v in u.verdicts %}
+        <tr><td>{{ v.name }}</td><td>{{ 'pass' if v.passed else 'fail' }}</td>
+          <td class="num">{{ "%.2f" | format(v.value) }}</td>
+          <td>{{ v.error or v.reason or "" }}</td></tr>
+      {% endfor %}
+      </tbody></table></div>
+      <div class="block muted">cost {{ usd(u.cost) }} · latency {{ "—" if u.latency is none else "%.0f ms" | format(u.latency) }}{% if u.cached %} · from cache{% endif %}</div>
+    </details>
+  {% endfor %}
+  </div>
+</section>
+
+<footer>Generated by Telecode Evals {{ record.package_version }}{% if record.git_commit %} · commit {{ record.git_commit[:10] }}{% endif %}.</footer>
+</main>
+<script>
+(function () {
+  var root = document.documentElement;
+  var saved = null;
+  try { saved = localStorage.getItem("tcevals-theme"); } catch (e) {}
+  if (saved) { root.setAttribute("data-theme", saved); }
+  document.getElementById("theme").addEventListener("click", function () {
+    var dark = root.getAttribute("data-theme") === "dark" ||
+      (!root.getAttribute("data-theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var next = dark ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("tcevals-theme", next); } catch (e) {}
+  });
+  var buttons = document.querySelectorAll("[data-filter]");
+  function apply(filter) {
+    document.querySelectorAll("details.ex").forEach(function (row) {
+      var status = row.getAttribute("data-status");
+      var show = filter === "all" ||
+        (filter === "failed" && row.getAttribute("data-passed") === "no") ||
+        (filter === "broke" && row.getAttribute("data-broke") === "yes") ||
+        (filter === "error" && (status === "error" || status === "skipped")) ||
+        (filter === "refusal" && status === "refusal");
+      row.hidden = !show;
+    });
+    buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-filter") === filter)); });
+  }
+  buttons.forEach(function (b) { b.addEventListener("click", function () { apply(b.getAttribute("data-filter")); }); });
+})();
+</script>
+</body>
+</html>

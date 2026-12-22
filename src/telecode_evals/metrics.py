@@ -81,6 +81,7 @@ def _classification(
         "critical_rate": critical / total if total else None,
         "weighted_error_rate": weighted,
         "critical": config.critical.model_dump() if config.critical else None,
+        "critical_weight": config.critical_weight,
     }
 
 

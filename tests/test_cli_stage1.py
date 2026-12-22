@@ -84,13 +84,6 @@ def test_validate_checks_referenced_files(tmp_path: Path) -> None:
     assert runner.invoke(app, ["validate", str(cmd)]).exit_code == 2
 
 
-def test_stubs_explain_themselves(tmp_path: Path) -> None:
-    for args in (["report", "x"],):
-        result = runner.invoke(app, args)
-        assert result.exit_code == 1, args
-        assert "not implemented" in result.output
-
-
 def test_main_loads_dotenv(tmp_path: Path, monkeypatch: object) -> None:
     import os
     import sys

@@ -9,8 +9,8 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
 | 2 | Targets, run, batch mode, fast run | done |
 | 3 | Scorers and metrics | done |
 | 4 | Store, compare, gates | done |
-| 5 | Reports | in progress |
-| 6 | Demos, CI gate, docs, project page | todo |
+| 5 | Reports | done |
+| 6 | Demos, CI gate, docs, project page | in progress |
 
 ## Stage 1 — done
 
@@ -67,6 +67,19 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
 - CLI: `baseline set`, `compare [A] [B]` (default baseline → latest; one argument = new run vs
   baseline), `run` checks gates against the suite's baseline. Exit codes 0 / 1 / 2 as in SPEC §10.
 
+## Stage 5 — done
+
+- `report/html.py` + `templates/report.html.j2`: one self-contained file — summary tiles, gates,
+  comparison table, pass-rate bars and latency histogram as inline SVG, confusion matrix with
+  precision/recall/F1 and critical errors, per-tag table, examples with plain-JS filters
+  (all / failed / broke / errors / refusals) and expandable input, context, expected, answer,
+  chain steps and judge verdicts; light and dark theme (system or toggle). Demo banner for
+  `--mock` runs; batch runs say why latency is not measured.
+- `report/markdown.py`: PR comment with a hidden marker, deltas with ✅/🔻, broken examples, gates.
+- `tcevals report <run> [--format html|md] [-o file] [--compare run]`; `--report` on `run`
+  and `compare`. Tests: structure snapshot, no external resources, escaping of user content.
+- Checked by eye in headless Chrome: layout, escaping and the filters work.
+
 ## Decisions made
 
 - **Built on the Linux server, not on Windows.** The owner asked to start the work here.
@@ -99,5 +112,9 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
   and could swap places as "latest". Both found by tests and fixed.
 - **`tcevals run` also checks gates** (against the baseline of its suite, if any), so a single
   `run` can gate CI; `compare` does the same for any two runs.
+- **Gates are checked inside the run** (not only in the CLI), so library users get them too.
+- **A mock target reports no latency** (nothing ran), so the report shows no fake 0 ms chart.
+- **Weighted errors are shown per example, not as a percentage** — with a critical weight above
+  1 the value can exceed 1.
 - **Credentials:** the SDK resolves `ANTHROPIC_API_KEY` (or an `ant auth login` profile); a missing
   credential is a configuration error (exit 2) with a hint, raised only when a request must be sent.

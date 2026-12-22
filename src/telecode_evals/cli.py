@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, cast
 
 import typer
 from dotenv import load_dotenv
@@ -13,10 +13,11 @@ from telecode_evals import __version__
 from telecode_evals.batch import cancel_batch, describe_states
 from telecode_evals.checks import check_suite
 from telecode_evals.claude_client import ClaudeUnavailable, HttpClientFactory, make_client
-from telecode_evals.compare import check_gates, compare_runs
+from telecode_evals.compare import GateResult, compare_runs
 from telecode_evals.config import ConfigError, load_suite
 from telecode_evals.dataset import DatasetError
 from telecode_evals.records import RunMode
+from telecode_evals.report import Format, render_html, render_markdown, write_report
 from telecode_evals.runner import RunOptions, execute
 from telecode_evals.scaffold import create_suite, ensure_gitignore
 from telecode_evals.store import FileRunStore, RunNotFound
@@ -128,6 +129,9 @@ def run(
     store_dir: Annotated[
         Path, typer.Option("--store-dir", help="Where runs, cache and batch state live.")
     ] = Path(".tcevals"),
+    report_path: Annotated[
+        Path | None, typer.Option("--report", help="Also write a report (.html or .md).")
+    ] = None,
 ) -> None:
     """Run the suite. Claude requests go in Message Batches unless --fast or --mock."""
     if mock and fast:
@@ -160,12 +164,14 @@ def run(
         raise typer.Exit(EXIT_CONFIG) from exc
     store = FileRunStore(store_dir)
     baseline = store.baseline(record.suite)
-    gates = check_gates(loaded.suite.gates, record.metrics, baseline.metrics if baseline else None)
-    record.gates = [g.model_dump() for g in gates]
+    gates = [GateResult.model_validate(g) for g in record.gates]
     path = store.save(record)
     print_summary(record)
     print_gates(gates)
     typer.echo(f"saved: {path}")
+    if report_path is not None:
+        comparison = compare_runs(baseline, record) if baseline else None
+        typer.echo(f"report: {write_report(record, report_path, None, comparison)}")
     if record.status == "interrupted" or any(not g.ok and not g.skipped for g in gates):
         raise typer.Exit(EXIT_GATES)
 
@@ -178,6 +184,9 @@ def compare(
         str | None, typer.Option("--suite", help="Suite name for latest/baseline.")
     ] = None,
     store_dir: Annotated[Path, typer.Option("--store-dir")] = Path(".tcevals"),
+    report_path: Annotated[
+        Path | None, typer.Option("--report", help="Also write a report (.html or .md).")
+    ] = None,
 ) -> None:
     """Compare two runs: metric deltas, broken and fixed examples, gates."""
     store = FileRunStore(store_dir)
@@ -191,6 +200,8 @@ def compare(
         raise typer.Exit(EXIT_CONFIG) from exc
     comparison = compare_runs(reference, new)
     print_comparison(comparison)
+    if report_path is not None:
+        typer.echo(f"report: {write_report(new, report_path, None, comparison)}")
     if comparison.gates_failed:
         raise typer.Exit(EXIT_GATES)
 
@@ -213,9 +224,40 @@ def baseline_set(
 
 
 @app.command()
-def report(run_ref: Annotated[str, typer.Argument(metavar="RUN")]) -> None:
-    """Build an HTML or Markdown report."""
-    _not_ready("report")
+def report(
+    run_ref: Annotated[str, typer.Argument(metavar="RUN", help="Run id, file or `latest`.")],
+    fmt: Annotated[
+        str | None, typer.Option("--format", help="html or md (default: by -o suffix, else html).")
+    ] = None,
+    output: Annotated[Path | None, typer.Option("-o", "--output", help="Output file.")] = None,
+    against: Annotated[
+        str | None, typer.Option("--compare", help="Compare with this run (e.g. baseline).")
+    ] = None,
+    suite: Annotated[str | None, typer.Option("--suite")] = None,
+    store_dir: Annotated[Path, typer.Option("--store-dir")] = Path(".tcevals"),
+) -> None:
+    """Build a self-contained HTML report or a Markdown summary of a run."""
+    if fmt not in (None, "html", "md"):
+        _echo_error("--format must be html or md")
+        raise typer.Exit(EXIT_CONFIG)
+    store = FileRunStore(store_dir)
+    try:
+        record = store.load(run_ref, suite)
+        comparison = (
+            compare_runs(store.load(against, suite or record.suite), record) if against else None
+        )
+    except RunNotFound as exc:
+        _echo_error(str(exc))
+        raise typer.Exit(EXIT_CONFIG) from exc
+    kind = cast("Format | None", fmt)
+    if output is None:
+        text = (
+            render_markdown(record, comparison) if kind == "md" else render_html(record, comparison)
+        )
+        typer.echo(text, nl=False)
+        return
+    path = write_report(record, output, kind, comparison)
+    typer.echo(f"report: {path}")
 
 
 @batches_app.callback()
