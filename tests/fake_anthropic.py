@@ -44,8 +44,9 @@ class FakeAnthropic:
     def factory(self) -> httpx2.AsyncClient:
         return httpx2.AsyncClient(transport=httpx2.MockTransport(self.handler))
 
-    def _message(self, params: dict[str, Any]) -> dict[str, Any]:
-        reply = self.answer(params)
+    def _message(self, params: dict[str, Any], reply: Any = None) -> dict[str, Any]:
+        if reply is None:
+            reply = self.answer(params)
         if not isinstance(reply, dict):
             reply = {"text": str(reply)}
         message = {
@@ -110,7 +111,7 @@ class FakeAnthropic:
             return {"custom_id": "unknown", "result": {"type": "canceled"}}
         return {
             "custom_id": request["custom_id"],
-            "result": {"type": "succeeded", "message": self._message(params)},
+            "result": {"type": "succeeded", "message": self._message(params, reply)},
         }
 
     # -- transport -------------------------------------------------------------------

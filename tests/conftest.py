@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import socket
 from pathlib import Path
 from typing import Any
 
@@ -46,9 +47,22 @@ def basic_suite(**overrides: Any) -> dict[str, Any]:
     return suite
 
 
+class NetworkBlocked(RuntimeError):
+    """A test tried to open a real network connection."""
+
+
+def _blocked(*_args: Any, **_kwargs: Any) -> Any:
+    raise NetworkBlocked("network access is blocked in tests — fake the transport instead")
+
+
 @pytest.fixture(autouse=True)
 def _no_real_keys(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Tests never see real API keys and never write outside tmp folders."""
+    """Tests never see real API keys, never reach the network, never write outside tmp."""
     for key in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "OPENAI_API_KEY", "ANTHROPIC_PROFILE"):
         monkeypatch.delenv(key, raising=False)
+    # Any SDK request that is not faked goes to a closed local port, and sockets are blocked.
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://127.0.0.1:9")
+    monkeypatch.setattr(socket.socket, "connect", _blocked)
+    monkeypatch.setattr(socket.socket, "connect_ex", _blocked)
+    monkeypatch.setattr(socket, "create_connection", _blocked)
     monkeypatch.chdir(tmp_path)

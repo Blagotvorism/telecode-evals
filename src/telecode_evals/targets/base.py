@@ -26,7 +26,7 @@ class Usage(BaseModel):
 class Response(BaseModel):
     """What a target answered for one example (one repeat)."""
 
-    output: str | dict[str, Any] | list[Any] | None = ""
+    output: Any = ""
     usage: list[Usage] = Field(default_factory=list)
     cost_usd: float | None = None
     latency_ms: float | None = None
@@ -124,7 +124,7 @@ class StepResult(BaseModel):
 class Done(BaseModel):
     """A target has finished an example (possibly without any Claude request)."""
 
-    output: str | dict[str, Any] | list[Any] | None = ""
+    output: Any = ""
     usage: list[Usage] = Field(default_factory=list)
     cost_usd: float | None = None
     latency_ms: float | None = None

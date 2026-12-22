@@ -31,8 +31,10 @@ from telecode_evals.claude_client import ClaudeUnavailable, HttpClientFactory, m
 from telecode_evals.config import ConfigError, LoadedSuite
 from telecode_evals.dataset import Item
 from telecode_evals.direct import FAST_WARNING, DirectSender
+from telecode_evals.metrics import compute
 from telecode_evals.pricing import PriceTable
 from telecode_evals.records import RunMode, RunRecord, UnitResult
+from telecode_evals.scoring import Scoring
 from telecode_evals.targets import make_target
 from telecode_evals.targets.base import (
     ClaudeRequest,
@@ -332,21 +334,42 @@ class Runner:
                 self.options.progress(worst)
         target = make_target(self.loaded)
         try:
-            if isinstance(target, ClaudeTarget):
-                await self._claude_units(target, units)
-            else:
-                await self._plain_units(target, units)
-        except RunInterrupted as exc:
-            status, reason = "interrupted", str(exc)
+            try:
+                if isinstance(target, ClaudeTarget):
+                    await self._claude_units(target, units)
+                else:
+                    await self._plain_units(target, units)
+            except RunInterrupted as exc:
+                status, reason = "interrupted", str(exc)
+            record = self._record(units, status, reason)
+            scoring = Scoring(
+                self.loaded,
+                {item.id: item for item in self.items},
+                self.options.mode,
+                self.prices,
+                self.gateway.send,
+                self.options.progress,
+            )
+            await scoring.run(record.results)
         except BudgetUnknownPrice as exc:
             raise ConfigError(str(exc)) from exc
         except ClaudeUnavailable as exc:
             raise ConfigError(str(exc)) from exc
         finally:
             await self.gateway.close()
-        if self.gateway.budget.exceeded and status == "complete":
-            status, reason = "interrupted", "budget: max_cost_usd reached, the rest was not sent"
-        return self._record(units, status, reason)
+        record.judge_spent_usd = round(scoring.judge_spent, 8)
+        record.spent_usd = round(self.gateway.budget.spent, 8)
+        record.batch_ids = self.gateway.batch_ids
+        record.cache_hits = self.gateway.cache.hits
+        record.batch_wait_s = self.gateway.wait_s
+        record.warnings = sorted(self.prices.warnings) + self.warnings
+        if scoring.interrupted and record.status == "complete":
+            record.status, record.interrupted_reason = "interrupted", scoring.interrupted
+        if self.gateway.budget.exceeded and record.status == "complete":
+            record.status = "interrupted"
+            record.interrupted_reason = "budget: max_cost_usd reached, the rest was not sent"
+        record.metrics = compute(record, self.loaded.suite)
+        return record
 
     def _worst_case_hint(self) -> str | None:
         target = self.loaded.suite.target

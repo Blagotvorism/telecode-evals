@@ -106,3 +106,12 @@ def test_main_loads_dotenv(tmp_path: Path, monkeypatch: object) -> None:
     finally:
         sys.argv = old
     assert os.environ.pop("TCEVALS_TEST_VALUE") == "42"
+
+
+def test_network_is_blocked_in_tests() -> None:
+    import socket
+
+    import pytest
+
+    with pytest.raises(RuntimeError, match="blocked"):
+        socket.create_connection(("api.anthropic.com", 443))

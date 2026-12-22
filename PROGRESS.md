@@ -7,8 +7,8 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
 |---|---|---|
 | 1 | Skeleton, config, dataset, CLI skeleton | done |
 | 2 | Targets, run, batch mode, fast run | done |
-| 3 | Scorers and metrics | in progress |
-| 4 | Store, compare, gates | todo |
+| 3 | Scorers and metrics | done |
+| 4 | Store, compare, gates | in progress |
 | 5 | Reports | todo |
 | 6 | Demos, CI gate, docs, project page | todo |
 
@@ -40,6 +40,21 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
   shared by batch and fast runs. Our HTTP retries with tenacity; SDK retries disabled.
 - `store.py` (file `RunStore`) saves every run; `tcevals run` prints a summary.
 
+## Stage 3 — done
+
+- `scorers/`: exact (also JSON equality), contains (all/any), regex, json_schema (`schema` or
+  `schema_file`), numeric (abs/rel tolerance, `10,4` parsed), classification (normalisation,
+  aliases, critical errors), judge and grounded (strict JSON verdict via structured outputs,
+  one retry on an invalid verdict, cost counted separately, cached), ranking (hit@k,
+  precision@k, MRR), command (exit code), pii_check. `step` scores one chain step.
+- Judges are a second stage of the same run and use the same gateway: batches by default,
+  regular calls with `--fast`, a deterministic mock judge with `--mock` or `provider: mock`;
+  `provider: openai_compat` uses its own API.
+- `metrics.py`: accuracy (first scorer), pass rate and mean score per scorer, confusion matrix,
+  precision/recall/F1, macro F1, critical and weighted error rates, error and refusal rates,
+  p50/p95 latency (measured only), cost total/per item, judge spend, tokens, per-tag accuracy,
+  stability for `repeats > 1`. `tcevals run` prints the metrics table.
+
 ## Decisions made
 
 - **Built on the Linux server, not on Windows.** The owner asked to start the work here.
@@ -61,5 +76,11 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
   so prompt templates like `answer: {{ input }}` can be overridden.
 - **Mock mode also replaces `http` and `openai_compat` calls**; `command` and `python` still run
   (they are local code and build the requests).
+- **Tests are cut off from the network.** A test once reached `api.anthropic.com` with the fake
+  key `test-key` (rejected with 401, nothing charged, no real key involved). Since then the test
+  fixture blocks sockets and points the SDK at a closed local port; a test asserts the block.
+- **Ranking means exclude configuration errors** (an example without a list of relevant ids)
+  but count answers that are not a list as misses.
+- **A target may answer with any JSON value** (numbers too), not only text, objects and lists.
 - **Credentials:** the SDK resolves `ANTHROPIC_API_KEY` (or an `ant auth login` profile); a missing
   credential is a configuration error (exit 2) with a hint, raised only when a request must be sent.
