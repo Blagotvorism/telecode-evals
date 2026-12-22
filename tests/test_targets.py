@@ -292,3 +292,15 @@ def test_mock_target(tmp_path: Path) -> None:
     record = run_suite(tmp_path, suite, [{"id": "a", "input": "q", "expected": {"x": 1}}])
     assert record.results[0].response.output == {"x": 1}
     assert record.results[0].cost_usd == 0
+
+
+def test_command_windows_line_endings(tmp_path: Path) -> None:
+    """A program on Windows ends lines with CRLF; the answer must not keep the CR."""
+    script = tmp_path / "crlf.py"
+    script.write_text(
+        "import sys\nsys.stdin.read()\nsys.stdout.buffer.write(b'line one\\r\\nline two\\r\\n')\n",
+        encoding="utf-8",
+    )
+    suite = claude_suite(target={"type": "command", "command": [sys.executable, str(script)]})
+    record = run_suite(tmp_path / "run", suite, [{"id": "c", "input": "q"}])
+    assert record.results[0].response.output == "line one\nline two"

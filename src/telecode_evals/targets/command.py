@@ -79,7 +79,7 @@ async def run_process(
     if process.returncode != 0:
         detail = stderr.decode("utf-8", errors="replace").strip()[-2000:]
         raise CommandFailed(f"exit code {process.returncode}: {detail or '(no stderr)'}")
-    return stdout.decode("utf-8", errors="replace")
+    return stdout.decode("utf-8", errors="replace").replace("\r\n", "\n")
 
 
 def parse_answer(stdout: str) -> dict[str, Any]:
