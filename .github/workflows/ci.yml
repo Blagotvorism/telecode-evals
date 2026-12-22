@@ -35,5 +35,8 @@ jobs:
           ruff format --check .
       - name: Mypy
         run: mypy --strict src/
+      - name: Annotate failures
+        # Failed tests become annotations, readable on the run page without logs.
+        run: python -m pip install pytest-github-actions-annotate-failures
       - name: Tests
         run: pytest --cov

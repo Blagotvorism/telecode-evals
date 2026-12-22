@@ -125,7 +125,7 @@ def test_command_resolves_relative_program(tmp_path: Path) -> None:
     (tmp_path / "run.sh").write_text("", encoding="utf-8")
     assert resolve_program(["./run.sh", "a"], tmp_path)[0] == str(tmp_path / "./run.sh")
     assert resolve_program(["python3"], tmp_path)[0] == (shutil.which("python3") or "python3")
-    assert resolve_program(["sub/none"], tmp_path)[0] == "sub/none"
+    assert resolve_program(["sub/none"], tmp_path)[0] == str(Path("sub/none"))
 
 
 def test_python_target(tmp_path: Path) -> None:
