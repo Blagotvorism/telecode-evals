@@ -8,8 +8,8 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
 | 1 | Skeleton, config, dataset, CLI skeleton | done |
 | 2 | Targets, run, batch mode, fast run | done |
 | 3 | Scorers and metrics | done |
-| 4 | Store, compare, gates | in progress |
-| 5 | Reports | todo |
+| 4 | Store, compare, gates | done |
+| 5 | Reports | in progress |
 | 6 | Demos, CI gate, docs, project page | todo |
 
 ## Stage 1 — done
@@ -55,6 +55,18 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
   p50/p95 latency (measured only), cost total/per item, judge spend, tokens, per-tag accuracy,
   stability for `repeats > 1`. `tcevals run` prints the metrics table.
 
+## Stage 4 — done
+
+- `store.py`: `RunStore` interface + `FileRunStore` (`runs/<suite>/<id>.json`,
+  `baselines/<suite>.json`); a run is found by file path, id, unique id prefix, `latest` or
+  `baseline`. Each run keeps config, package version, git commit, mode, batch ids, metrics,
+  per-example results and gate results.
+- `compare.py`: deltas of every metric (lower-is-better metrics coloured the right way),
+  broke / fixed / still failing (an example passes only if every repeat passed), examples only
+  in one run, warnings for different suites or modes, gate checks incl. `regression.metric`.
+- CLI: `baseline set`, `compare [A] [B]` (default baseline → latest; one argument = new run vs
+  baseline), `run` checks gates against the suite's baseline. Exit codes 0 / 1 / 2 as in SPEC §10.
+
 ## Decisions made
 
 - **Built on the Linux server, not on Windows.** The owner asked to start the work here.
@@ -82,5 +94,10 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
 - **Ranking means exclude configuration errors** (an example without a list of relevant ids)
   but count answers that are not a list as misses.
 - **A target may answer with any JSON value** (numbers too), not only text, objects and lists.
+- **Run ids and order:** ids carry a random part and `created_at` has microseconds — two runs
+  in the same second used to get the same id (the second overwrote the first, baseline included)
+  and could swap places as "latest". Both found by tests and fixed.
+- **`tcevals run` also checks gates** (against the baseline of its suite, if any), so a single
+  `run` can gate CI; `compare` does the same for any two runs.
 - **Credentials:** the SDK resolves `ANTHROPIC_API_KEY` (or an `ant auth login` profile); a missing
   credential is a configuration error (exit 2) with a hint, raised only when a request must be sent.

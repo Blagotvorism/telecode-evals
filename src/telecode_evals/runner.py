@@ -13,8 +13,8 @@ A chain or a multi-step entry point gets one round (and its own batches) per ste
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import subprocess
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -407,15 +407,13 @@ class Runner:
                     cost_usd=cost,
                 )
             )
-        digest = hashlib.sha256(
-            f"{suite.name}{created.isoformat()}{len(results)}".encode()
-        ).hexdigest()[:7]
+        digest = uuid.uuid4().hex[:7]  # unique even for two runs in the same second
         warnings = sorted(self.prices.warnings) + self.warnings
         return RunRecord(
             id=f"{created.strftime('%Y%m%dT%H%M%SZ')}-{digest}",
             suite=suite.name,
             label=self.options.label,
-            created_at=created.isoformat(timespec="seconds"),
+            created_at=created.isoformat(timespec="microseconds"),
             mode=self.options.mode,
             status="interrupted" if status == "interrupted" else "complete",
             interrupted_reason=reason,

@@ -13,13 +13,14 @@ from telecode_evals import __version__
 from telecode_evals.batch import cancel_batch, describe_states
 from telecode_evals.checks import check_suite
 from telecode_evals.claude_client import ClaudeUnavailable, HttpClientFactory, make_client
+from telecode_evals.compare import check_gates, compare_runs
 from telecode_evals.config import ConfigError, load_suite
 from telecode_evals.dataset import DatasetError
 from telecode_evals.records import RunMode
 from telecode_evals.runner import RunOptions, execute
 from telecode_evals.scaffold import create_suite, ensure_gitignore
-from telecode_evals.store import FileRunStore
-from telecode_evals.summary import print_summary
+from telecode_evals.store import FileRunStore, RunNotFound
+from telecode_evals.summary import print_comparison, print_gates, print_summary
 
 EXIT_OK = 0
 EXIT_GATES = 1
@@ -157,26 +158,58 @@ def run(
     except ConfigError as exc:
         _echo_error(str(exc))
         raise typer.Exit(EXIT_CONFIG) from exc
-    path = FileRunStore(store_dir).save(record)
+    store = FileRunStore(store_dir)
+    baseline = store.baseline(record.suite)
+    gates = check_gates(loaded.suite.gates, record.metrics, baseline.metrics if baseline else None)
+    record.gates = [g.model_dump() for g in gates]
+    path = store.save(record)
     print_summary(record)
+    print_gates(gates)
     typer.echo(f"saved: {path}")
-    if record.status == "interrupted":
+    if record.status == "interrupted" or any(not g.ok and not g.skipped for g in gates):
         raise typer.Exit(EXIT_GATES)
 
 
 @app.command()
 def compare(
-    run_a: Annotated[str | None, typer.Argument()] = None,
-    run_b: Annotated[str | None, typer.Argument()] = None,
+    run_a: Annotated[str | None, typer.Argument(help="Reference run (default: baseline).")] = None,
+    run_b: Annotated[str | None, typer.Argument(help="New run (default: latest).")] = None,
+    suite: Annotated[
+        str | None, typer.Option("--suite", help="Suite name for latest/baseline.")
+    ] = None,
+    store_dir: Annotated[Path, typer.Option("--store-dir")] = Path(".tcevals"),
 ) -> None:
-    """Compare two runs (baseline vs latest by default)."""
-    _not_ready("compare")
+    """Compare two runs: metric deltas, broken and fixed examples, gates."""
+    store = FileRunStore(store_dir)
+    try:
+        if run_a is not None and run_b is None:
+            run_a, run_b = None, run_a
+        new = store.load(run_b or "latest", suite)
+        reference = store.load(run_a or "baseline", suite or new.suite)
+    except RunNotFound as exc:
+        _echo_error(str(exc))
+        raise typer.Exit(EXIT_CONFIG) from exc
+    comparison = compare_runs(reference, new)
+    print_comparison(comparison)
+    if comparison.gates_failed:
+        raise typer.Exit(EXIT_GATES)
 
 
 @baseline_app.command("set")
-def baseline_set(run_ref: Annotated[str, typer.Argument(metavar="RUN")]) -> None:
-    """Pin a run as the baseline."""
-    _not_ready("baseline set")
+def baseline_set(
+    run_ref: Annotated[str, typer.Argument(metavar="RUN", help="Run id, file or `latest`.")],
+    suite: Annotated[str | None, typer.Option("--suite")] = None,
+    store_dir: Annotated[Path, typer.Option("--store-dir")] = Path(".tcevals"),
+) -> None:
+    """Pin a run as the baseline of its suite."""
+    store = FileRunStore(store_dir)
+    try:
+        record = store.load(run_ref, suite)
+    except RunNotFound as exc:
+        _echo_error(str(exc))
+        raise typer.Exit(EXIT_CONFIG) from exc
+    store.set_baseline(record)
+    typer.echo(f"baseline of `{record.suite}` is now {record.id}")
 
 
 @app.command()

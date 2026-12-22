@@ -85,7 +85,7 @@ def test_validate_checks_referenced_files(tmp_path: Path) -> None:
 
 
 def test_stubs_explain_themselves(tmp_path: Path) -> None:
-    for args in (["compare"], ["baseline", "set", "latest"], ["report", "x"]):
+    for args in (["report", "x"],):
         result = runner.invoke(app, args)
         assert result.exit_code == 1, args
         assert "not implemented" in result.output

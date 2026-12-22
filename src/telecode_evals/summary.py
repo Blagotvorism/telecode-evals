@@ -79,3 +79,66 @@ def print_summary(record: RunRecord) -> None:
         typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW)
     if record.status == "interrupted":
         typer.secho(f"run interrupted — {record.interrupted_reason}", fg=typer.colors.RED)
+
+
+def print_gates(gates: list[Any]) -> None:
+    if not gates:
+        return
+    typer.echo("gates:")
+    for gate in gates:
+        if gate.skipped:
+            typer.secho(f"  skip  {gate.name}: {gate.message}", fg=typer.colors.YELLOW)
+        elif gate.ok:
+            value = "—" if gate.value is None else f"{gate.value:.4g}"
+            typer.secho(f"  pass  {gate.name} = {value} ({gate.bound})", fg=typer.colors.GREEN)
+        else:
+            typer.secho(f"  FAIL  {gate.name}: {gate.message}", fg=typer.colors.RED)
+
+
+def _fmt(metric: str, value: float | None) -> str:
+    if value is None:
+        return "—"
+    if metric.endswith("_usd"):
+        return f"${value:.6f}"
+    if metric.endswith("_ms"):
+        return f"{value:.0f} ms"
+    return f"{value * 100:.1f}%"
+
+
+def _fmt_delta(metric: str, value: float | None) -> str:
+    if value is None:
+        return "—"
+    sign = "+" if value > 0 else ""
+    if metric.endswith("_usd"):
+        return f"{sign}${value:.6f}"
+    if metric.endswith("_ms"):
+        return f"{sign}{value:.0f} ms"
+    return f"{sign}{value * 100:.1f} pp"
+
+
+def print_comparison(comparison: Any) -> None:
+    a = comparison.label_a or comparison.run_a
+    b = comparison.label_b or comparison.run_b
+    typer.echo(f"compare  A: {a}  →  B: {b}")
+    width = max(len(d.metric) for d in comparison.deltas)
+    for delta in comparison.deltas:
+        color = None
+        if delta.better is True:
+            color = typer.colors.GREEN
+        elif delta.better is False:
+            color = typer.colors.RED
+        line = (
+            f"  {delta.metric.ljust(width)}  {_fmt(delta.metric, delta.a):>12}  "
+            f"{_fmt(delta.metric, delta.b):>12}  {_fmt_delta(delta.metric, delta.delta):>12}"
+        )
+        typer.secho(line, fg=color)
+    for title, items, color in (
+        ("broke (passed → failed)", comparison.broke, typer.colors.RED),
+        ("fixed (failed → passed)", comparison.fixed, typer.colors.GREEN),
+        ("still failing", comparison.still_failing, None),
+    ):
+        if items:
+            typer.secho(f"{title}: {len(items)} — {', '.join(items[:20])}", fg=color)
+    for warning in comparison.warnings:
+        typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW)
+    print_gates(comparison.gates)
