@@ -3,6 +3,20 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] — 2026-12-22
+
+### Fixed
+
+- `command` target: output of programs that end lines with CRLF (Windows) no longer keeps a
+  trailing `\r`, so answers compare equal to the expected text.
+- The test suite passes on Windows: the network guard lets through the loopback socket pair that
+  the Windows asyncio event loop opens for itself; every other address stays blocked.
+
+### Changed
+
+- CI shows failed tests as annotations on the run page.
+- Package metadata links the GitHub repository and its issue tracker.
+
 ## [0.1.0] — 2026-12-22
 
 First release.
