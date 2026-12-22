@@ -68,3 +68,10 @@ pytest --cov                                       # coverage must stay >= 85%
 - Check the look before publishing: headless Chrome screenshots at 1366 px and 390 px
   (`--force-prefers-reduced-motion`). Publish with `evals-publish /root/telecode-evals/site`.
 - Tests pass in an isolated network namespace: `unshare -n` + `ip link set lo up`, no API keys.
+
+## Knowledge graph
+
+- graphify graph in `graphify-out/` (server-only, git-ignored with `.graphifyignore`): code layer
+  built 22.12.2026 — 1005 nodes, 3237 edges; tag `telecode-evals` in the global graph, weekly cron
+  `/etc/cron.weekly/graphify-update` keeps the code layer fresh. The document layer (README, SPEC,
+  CHANGELOG, this file) is not extracted yet — that needs `/graphify` in a Claude Code session.

@@ -16,3 +16,7 @@ __pycache__/
 coverage.xml
 htmlcov/
 node_modules/
+
+# graphify (server-only: absolute paths inside)
+graphify-out/
+.graphifyignore
