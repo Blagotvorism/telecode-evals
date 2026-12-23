@@ -44,6 +44,8 @@ class RunRecord(BaseModel):
     git_commit: str | None = None
     config: dict[str, Any] = Field(default_factory=dict)
     batch_ids: list[str] = Field(default_factory=list)
+    # Anthropic requests the run needed (sent or taken from the cache); None in records before 0.1.3
+    api_requests: int | None = None
     cache_hits: int = 0
     spent_usd: float = 0.0
     judge_spent_usd: float = 0.0

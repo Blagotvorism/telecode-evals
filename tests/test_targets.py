@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -107,6 +108,36 @@ def test_command_answer_mode(tmp_path: Path) -> None:
     assert by_id["t"].response.output == "plain x ✓"
     assert by_id["t"].cost_usd is None  # no tokens reported -> null, not 0
     assert by_id["e"].response.status == "error"
+
+
+def test_command_answer_mode_gets_repeat_and_mock_flag(tmp_path: Path) -> None:
+    """An entry point that calls a model itself must know the repeat number and that the run is
+    --mock (otherwise "free" mock would spend real model calls), and the summary must not claim
+    Message Batches when no Anthropic request was made."""
+    from telecode_evals.summary import mode_text
+
+    items = [{"id": "a", "input": "x", "meta": {"entry": "env"}}]
+    suite = _command_suite("answer_entry.py", mode="answer")
+    suite["run"] = {"repeats": 2}
+    record = run_suite(tmp_path / "batch", suite, items, fake=FakeAnthropic())
+    assert sorted(r.response.output for r in record.results) == [
+        "repeat=0 mock=0",
+        "repeat=1 mock=0",
+    ]
+    assert record.api_requests == 0
+    assert mode_text(record) == "no Anthropic API requests (the target answered itself)"
+    record = run_suite(tmp_path / "mock", suite, items, mode="mock")
+    assert {r.response.output for r in record.results} == {"repeat=0 mock=1", "repeat=1 mock=1"}
+    assert "TCEVALS_MOCK" not in os.environ  # restored after the run
+
+
+def test_mode_text_keeps_batch_when_requests_were_made(tmp_path: Path) -> None:
+    from telecode_evals.summary import mode_text
+
+    items = [{"id": "a", "input": "q"}]
+    record = run_suite(tmp_path, _command_suite("request_entry.py"), items, fake=FakeAnthropic())
+    assert record.api_requests == 1
+    assert mode_text(record).startswith("batch (Message Batches API")
 
 
 def test_command_timeout_and_missing_program(tmp_path: Path) -> None:

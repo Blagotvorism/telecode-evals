@@ -16,6 +16,13 @@ MODE_TEXT = {
 }
 
 
+def mode_text(record: RunRecord) -> str:
+    """The run mode; a batch-mode run that needed no Anthropic request says so."""
+    if record.mode == "batch" and record.api_requests == 0:
+        return "no Anthropic API requests (the target answered itself)"
+    return MODE_TEXT[record.mode]
+
+
 def fmt_rate(value: Any) -> str:
     return "—" if value is None else f"{value * 100:.1f}%"
 
@@ -60,7 +67,7 @@ def metric_rows(metrics: dict[str, Any]) -> list[tuple[str, str]]:
 
 def print_summary(record: RunRecord) -> None:
     statuses = Counter(r.response.status for r in record.results)
-    typer.echo(f"run {record.id}  suite={record.suite}  mode: {MODE_TEXT[record.mode]}")
+    typer.echo(f"run {record.id}  suite={record.suite}  mode: {mode_text(record)}")
     typer.echo(
         "answers: "
         + ", ".join(f"{name} {count}" for name, count in sorted(statuses.items()))

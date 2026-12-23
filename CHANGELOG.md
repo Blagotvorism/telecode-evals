@@ -11,6 +11,18 @@ versions follow [Semantic Versioning](https://semver.org/).
   price; off by default) and a `limit` field (first N examples, e.g. `1` to check the key for a
   fraction of a cent). Pull requests always use batches.
 
+- `command` target: every call gets `TCEVALS_REPEAT` (0, 1, …) in its environment, and under
+  `--mock` also `TCEVALS_MOCK=1`. An entry point in `answer` mode that calls a model itself can now
+  keep repeats apart and fake its answer in mock mode (python targets see `TCEVALS_MOCK` too).
+- Run records keep `api_requests` — how many Anthropic requests the run needed.
+
+### Fixed
+
+- `--mock` on a `command` target in `answer` mode ran the entry point unchanged: an entry point
+  calling a model itself spent real calls in the "free" mode. It is now told through `TCEVALS_MOCK`.
+- A run that made no Anthropic request (the target answered itself) no longer says
+  "batch (Message Batches API, half price)" in the summary and reports.
+
 ### Changed
 
 - `.pypirc` is git-ignored.

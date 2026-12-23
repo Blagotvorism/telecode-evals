@@ -13,6 +13,7 @@ A chain or a multi-step entry point gets one round (and its own batches) per ste
 from __future__ import annotations
 
 import asyncio
+import os
 import subprocess
 import uuid
 from collections.abc import Callable
@@ -87,6 +88,7 @@ class ClaudeGateway:
         self._direct: DirectSender | None = None
         self.batch_ids: list[str] = []
         self.wait_s: float | None = None
+        self.api_requests = 0
 
     def _get_client(self) -> anthropic.AsyncAnthropic:
         if self._client is None:
@@ -134,6 +136,7 @@ class ClaudeGateway:
             key = request.key()
             if key in results:
                 continue
+            self.api_requests += 1
             if self.mode == "mock":
                 results[key] = StepResult(
                     step=request.step, model=request.model, text=mock(request)
@@ -335,6 +338,11 @@ class Runner:
             worst = self._worst_case_hint()
             if worst:
                 self.options.progress(worst)
+        # Targets that answer themselves (command/python in `answer` mode) may call a model on their
+        # own; in mock mode they are told so through TCEVALS_MOCK=1 and should fake the answer.
+        previous_mock = os.environ.get("TCEVALS_MOCK")
+        if self.options.mode == "mock":
+            os.environ["TCEVALS_MOCK"] = "1"
         target = make_target(self.loaded)
         try:
             try:
@@ -360,9 +368,14 @@ class Runner:
             raise ConfigError(str(exc)) from exc
         finally:
             await self.gateway.close()
+            if previous_mock is None:
+                os.environ.pop("TCEVALS_MOCK", None)
+            else:
+                os.environ["TCEVALS_MOCK"] = previous_mock
         record.judge_spent_usd = round(scoring.judge_spent, 8)
         record.spent_usd = round(self.gateway.budget.spent, 8)
         record.batch_ids = self.gateway.batch_ids
+        record.api_requests = self.gateway.api_requests
         record.cache_hits = self.gateway.cache.hits
         record.batch_wait_s = self.gateway.wait_s
         record.warnings = sorted(self.prices.warnings) + self.warnings
@@ -432,6 +445,7 @@ class Runner:
             git_commit=_git_commit(self.loaded.base_dir),
             config=_public_config(self.loaded.raw),
             batch_ids=self.gateway.batch_ids,
+            api_requests=self.gateway.api_requests,
             cache_hits=self.gateway.cache.hits,
             spent_usd=round(self.gateway.budget.spent, 8),
             batch_wait_s=self.gateway.wait_s,

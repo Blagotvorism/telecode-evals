@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from telecode_evals.compare import Comparison
 from telecode_evals.records import RunRecord
-from telecode_evals.summary import MODE_TEXT, metric_rows
+from telecode_evals.summary import metric_rows, mode_text
 
 MARKER = "<!-- telecode-evals -->"
 
@@ -34,7 +34,7 @@ def render_markdown(record: RunRecord, comparison: Comparison | None = None) -> 
     lines = [MARKER, f"### Telecode Evals · `{record.suite}`", ""]
     lines.append(
         f"Run `{record.id}`{f' ({record.label})' if record.label else ''} · "
-        f"mode: {MODE_TEXT[record.mode]}"
+        f"mode: {mode_text(record)}"
     )
     if record.status == "interrupted":
         lines.append(f"\n> ⚠️ Run interrupted: {record.interrupted_reason}")

@@ -6,7 +6,10 @@ import sys
 
 item = json.loads(sys.stdin.read())
 mode = item.get("meta", {}).get("entry", "json")
-if mode == "text":
+if mode == "env":
+    # shows what the engine told the entry point: repeat number and mock flag
+    print(f"repeat={os.environ.get('TCEVALS_REPEAT')} mock={os.environ.get('TCEVALS_MOCK', '0')}")
+elif mode == "text":
     print(f"plain {item['input']} ✓")
 elif mode == "error":
     print(json.dumps({"error": "no knowledge base"}))

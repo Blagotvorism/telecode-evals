@@ -10,7 +10,7 @@ from jinja2 import Environment, PackageLoader, select_autoescape
 
 from telecode_evals.compare import Comparison
 from telecode_evals.records import RunRecord, UnitResult
-from telecode_evals.summary import MODE_TEXT, metric_rows
+from telecode_evals.summary import metric_rows, mode_text
 
 _ENV = Environment(
     loader=PackageLoader("telecode_evals", "report/templates"),
@@ -134,7 +134,7 @@ def render_html(record: RunRecord, comparison: Comparison | None = None, demo: b
     template = _ENV.get_template("report.html.j2")
     return template.render(
         record=record,
-        mode_text=MODE_TEXT[record.mode],
+        mode_text=mode_text(record),
         rows=metric_rows(metrics),
         scorer_chart=bar_chart(scorer_rows) if scorer_rows else "",
         latency_chart=latency_histogram(latencies),

@@ -6,6 +6,9 @@
   request or ``{"done": true, "output": ...}``.
 * ``answer`` mode: the entry point runs the logic itself and prints the answer.
 
+Every call gets ``TCEVALS_REPEAT`` (0, 1, …) in its environment; under ``--mock`` also
+``TCEVALS_MOCK=1`` — an entry point that calls a model itself should then fake the answer.
+
 The command is a list of arguments started without a shell; the program is resolved with
 ``shutil.which`` so ``npx.cmd``/``npm.cmd`` work on Windows. stdin/stdout are UTF-8.
 """
@@ -102,12 +105,17 @@ class CommandTargetImpl:
         self.argv = resolve_program(config.command, self.cwd)
         self.env = child_env(config.env)
 
-    async def _call(self, payload: dict[str, Any]) -> tuple[dict[str, Any], float]:
+    async def _call(self, payload: dict[str, Any], repeat: int) -> tuple[dict[str, Any], float]:
         started = time.perf_counter()
+        env = dict(self.env)
+        # the repeat number (0, 1, …): an entry point that answers itself can keep repeats apart
+        env["TCEVALS_REPEAT"] = str(repeat)
+        if os.environ.get("TCEVALS_MOCK") == "1":
+            env["TCEVALS_MOCK"] = "1"
         stdout = await run_process(
             self.argv,
             self.cwd,
-            self.env,
+            env,
             json.dumps(payload, ensure_ascii=False),
             self.config.timeout_s,
         )
@@ -118,7 +126,7 @@ class CommandTargetImpl:
     ) -> ClaudeRequest | Done:
         try:
             if self.config.mode == "answer":
-                data, latency = await self._call(item.to_public())
+                data, latency = await self._call(item.to_public(), repeat)
                 return _done(data, latency)
             payload = {
                 "item": item.to_public(),
@@ -126,7 +134,7 @@ class CommandTargetImpl:
                 "step": len(previous),
                 "previous": [r.model_dump(mode="json", exclude={"usage"}) for r in previous],
             }
-            data, latency = await self._call(payload)
+            data, latency = await self._call(payload, repeat)
         except CommandFailed as exc:
             return Done(output="", status="error", error=f"command: {exc}")
         if "anthropic_request" in data:
