@@ -3,6 +3,13 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.2] — 2026-12-23
+
+### Changed
+
+- The repository moved to the `aitelecode` organization:
+  https://github.com/aitelecode/telecode-evals. Package metadata and the project page link there.
+
 ## [0.1.1] — 2026-12-22
 
 ### Fixed

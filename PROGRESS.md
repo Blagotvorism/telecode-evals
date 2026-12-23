@@ -150,7 +150,7 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
 - **Judge option `use_expected`** (default true): model-routing keeps the route label in
   `expected`, which must not be shown to the judge as a reference answer.
 - **The demo bot got stop words and fact keywords** after its own eval showed two wrong facts.
-- **GitHub login**: `Blagotvorism` (22.12.2026) — the page links to `https://github.com/Blagotvorism/telecode-evals`, `Repository` added to `[project.urls]`.
+- **GitHub login**: `aitelecode` organization (moved from a personal account 23.12.2026) — the page links to `https://github.com/aitelecode/telecode-evals`, `Repository` added to `[project.urls]`.
 - **Commits are authored as "Vyacheslav Proshchenko <noreply@aitelecode.com>"** (no personal
   e-mail on the server); amend before pushing if another address is wanted.
 - **Credentials:** the SDK resolves `ANTHROPIC_API_KEY` (or an `ant auth login` profile); a missing
