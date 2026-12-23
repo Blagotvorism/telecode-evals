@@ -5,12 +5,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.3] — 2026-12-23
+
 ### Added
 
 - `evals.yml`: a manual run has a "Skip the queue" box (the fast run: regular API calls, full
   price; off by default) and a `limit` field (first N examples, e.g. `1` to check the key for a
   fraction of a cent). Pull requests always use batches.
-
 - `command` target: every call gets `TCEVALS_REPEAT` (0, 1, …) in its environment, and under
   `--mock` also `TCEVALS_MOCK=1`. An entry point in `answer` mode that calls a model itself can now
   keep repeats apart and fake its answer in mock mode (python targets see `TCEVALS_MOCK` too).

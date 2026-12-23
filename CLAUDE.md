@@ -50,7 +50,7 @@ pytest --cov                                       # coverage must stay >= 85%
   deploy key for this repository only: host alias `github-telecode-evals` in `/root/.ssh/config`,
   remote `origin`. Push only when the owner asks.
 - Repository owner: the `aitelecode` organization (moved from a personal account 23.12.2026;
-  members are private). Releases: `v0.1.0` (first), `v0.1.1` (Windows fixes), `v0.1.2` (new address). A new release = version in
+  members are private). Releases: `v0.1.0` (first), `v0.1.1` (Windows fixes), `v0.1.2` (new address), `v0.1.3` (TCEVALS_MOCK/TCEVALS_REPEAT for answer-mode commands, honest mode text). A new release = version in
   `src/telecode_evals/__init__.py` + a CHANGELOG entry + an annotated tag `vX.Y.Z`; never move a
   pushed tag. PyPI: https://pypi.org/project/telecode-evals/ — 0.1.2 uploaded 23.12.2026, built from
   the tag with `git archive vX.Y.Z` (never from a dirty tree), `twine upload`; the token is in
