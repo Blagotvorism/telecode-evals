@@ -10,7 +10,7 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
 | 3 | Scorers and metrics | done |
 | 4 | Store, compare, gates | done |
 | 5 | Reports | done |
-| 6 | Demos, CI gate, docs, project page | done — waiting for the owner's "готово" before the final commit |
+| 6 | Demos, CI gate, docs, project page | done |
 
 ## Stage 1 — done
 
@@ -80,7 +80,7 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
   and `compare`. Tests: structure snapshot, no external resources, escaping of user content.
 - Checked by eye in headless Chrome: layout, escaping and the filters work.
 
-## Stage 6 — done (not committed yet: the final commit waits for the owner's "готово")
+## Stage 6 — done
 
 - `examples/safety-classifier`: 80 synthetic requests (40 safe / 40 unsafe, 18 borderline,
   part in Russian); unsafe ones only at the level of the request category.
@@ -90,7 +90,8 @@ Work follows `PROMPT.md` stages against `SPEC.md`. Each stage ends green
 - `examples/node-project`: a TypeScript bot (`bot.ts`, `eval-entry.ts`, no build step) wired
   in `request` mode and in `answer` mode with `FAKE_LLM=1`.
 - `templates/eval-entry.ts`, `templates/eval-entry.py`.
-- `.github/workflows/evals.yml`: only by hand or with the `run-evals` label, batches, no fast run,
+- `.github/workflows/evals.yml`: only by hand or with the `run-evals` label, batches (a manual run
+  can tick "Skip the queue" for the fast run and set `limit` — added 23.12.2026),
   PR comment + HTML artifact, skipped for forks without the secret, batch state kept in cache.
 - `README.md` + `README.ru.md` (install, 5-minute start, suite format, modes, plugging in a
   project, production data, CI gate, commands, cost); `docs/report.png` — a real screenshot.

@@ -3,6 +3,18 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `evals.yml`: a manual run has a "Skip the queue" box (the fast run: regular API calls, full
+  price; off by default) and a `limit` field (first N examples, e.g. `1` to check the key for a
+  fraction of a cent). Pull requests always use batches.
+
+### Changed
+
+- `.pypirc` is git-ignored.
+
 ## [0.1.2] — 2026-12-23
 
 ### Changed

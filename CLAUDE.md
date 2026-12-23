@@ -78,7 +78,9 @@ pytest --cov                                       # coverage must stay >= 85%
 
 ## Knowledge graph
 
-- graphify graph in `graphify-out/` (server-only, git-ignored with `.graphifyignore`): code layer
-  built 22.12.2026 — 1005 nodes, 3237 edges; tag `telecode-evals` in the global graph, weekly cron
-  `/etc/cron.weekly/graphify-update` keeps the code layer fresh. The document layer (README, SPEC,
-  CHANGELOG, this file) is not extracted yet — that needs `/graphify` in a Claude Code session.
+- graphify graph in `graphify-out/` (server-only, git-ignored with `.graphifyignore`): 1148 nodes,
+  3427 edges (23.12.2026) — code layer from AST plus a semantic layer of 140 nodes extracted by hand
+  from SPEC, README, CLAUDE, CHANGELOG and PROGRESS (`README.ru.md` is a translation and is skipped).
+  Tag `telecode-evals` in the global graph; the weekly cron `/etc/cron.weekly/graphify-update`
+  keeps the code layer fresh. After larger doc edits add a delta with
+  `/root/infra/bin/graphify-delta-merge.py`.
