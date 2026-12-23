@@ -251,6 +251,11 @@ def test_workflows() -> None:
     assert "github.event.inputs.fast == 'true'" in fast_env
     assert evals_text.count("--fast") == 1  # one place, guarded by FAST
     assert 'if [ "$FAST" = "true" ]' in evals_text
+    # A manual run can take only the first N examples (a cheap check); empty means all.
+    limit = triggers["workflow_dispatch"]["inputs"]["limit"]
+    assert limit["default"] == ""
+    assert evals["jobs"]["evals"]["env"]["LIMIT"] == "${{ github.event.inputs.limit || '' }}"
+    assert 'mode+=(--limit "$LIMIT")' in evals_text
     assert "run-evals" in evals["jobs"]["evals"]["if"]
     assert evals["jobs"]["evals"]["timeout-minutes"] == 120
     assert evals["permissions"]["pull-requests"] == "write"

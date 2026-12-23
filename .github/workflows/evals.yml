@@ -11,6 +11,9 @@ on:
       suite:
         description: Suite to run
         default: examples/safety-classifier/suite.yaml
+      limit:
+        description: "Only the first N examples (empty = all). Use 1 for a cheap check of the key"
+        default: ""
       fast:
         description: "Skip the queue $$ — regular API calls, answers at once, FULL price (2x the batch)"
         type: boolean
@@ -38,6 +41,7 @@ jobs:
       SUITE: ${{ github.event.inputs.suite || 'examples/safety-classifier/suite.yaml' }}
       # The fast run only for a manual run with the box ticked; never for pull requests.
       FAST: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.fast == 'true' }}
+      LIMIT: ${{ github.event.inputs.limit || '' }}
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
@@ -79,6 +83,12 @@ jobs:
           if [ "$FAST" = "true" ]; then
             mode=(--fast)
             echo "::warning::Fast run: regular API calls at the full price (2x the batch)."
+          fi
+          if [ -n "$LIMIT" ]; then
+            case "$LIMIT" in
+              *[!0-9]*|0) echo "::error::limit must be a positive whole number"; exit 2 ;;
+            esac
+            mode+=(--limit "$LIMIT")
           fi
           tcevals run "$SUITE" "${mode[@]}" --label "${{ github.sha }}" --report report.html
           code=$?
