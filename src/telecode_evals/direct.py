@@ -1,7 +1,8 @@
 """Fast run (``--fast``): the same Claude requests as regular Messages API calls (SPEC §7.4).
 
 Answers arrive at once but cost the full price (twice the batch price). Enabled only by the
-``--fast`` flag of a single ``tcevals run``; never from the config, ``--set`` or CI.
+``--fast`` flag of a single ``tcevals run``; never from the config or ``--set``. In CI only a
+manual run of ``evals.yml`` passes it, when its "Skip the queue" box is ticked.
 """
 
 from __future__ import annotations

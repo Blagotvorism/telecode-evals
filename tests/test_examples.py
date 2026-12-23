@@ -239,10 +239,18 @@ def test_workflows() -> None:
     assert {"3.11", "3.12", "3.13"} <= set(matrix["python"])
     assert "secrets." not in ci_text  # the regular CI never gets a key
     evals_text = (ROOT / ".github" / "workflows" / "evals.yml").read_text("utf-8")
-    assert "--fast" not in evals_text
     evals = yaml.safe_load(evals_text)
     triggers = evals[True] if True in evals else evals["on"]  # YAML 1.1 reads `on` as True
     assert set(triggers) == {"workflow_dispatch", "pull_request"}
+    # The fast run: only a manual run with the box ticked, off by default, never pull requests.
+    fast = triggers["workflow_dispatch"]["inputs"]["fast"]
+    assert fast["type"] == "boolean" and fast["default"] is False
+    assert "FULL price" in fast["description"]
+    fast_env = evals["jobs"]["evals"]["env"]["FAST"]
+    assert "github.event_name == 'workflow_dispatch'" in fast_env
+    assert "github.event.inputs.fast == 'true'" in fast_env
+    assert evals_text.count("--fast") == 1  # one place, guarded by FAST
+    assert 'if [ "$FAST" = "true" ]' in evals_text
     assert "run-evals" in evals["jobs"]["evals"]["if"]
     assert evals["jobs"]["evals"]["timeout-minutes"] == 120
     assert evals["permissions"]["pull-requests"] == "write"

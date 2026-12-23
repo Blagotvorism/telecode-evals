@@ -1,7 +1,8 @@
 # Example of an evaluation gate with real model calls.
 # Runs ONLY by hand (Actions → Evals → Run workflow) or on a pull request with the
 # `run-evals` label — never on every push. Requests go in Message Batches (half price);
-# `max_cost_usd` in the suite caps the spend. The fast run (regular API calls) is never used here.
+# `max_cost_usd` in the suite caps the spend. A manual run can tick "Skip the queue": then the
+# same requests go as regular API calls (fast run, full price). Pull requests always use batches.
 name: Evals
 
 on:
@@ -10,6 +11,10 @@ on:
       suite:
         description: Suite to run
         default: examples/safety-classifier/suite.yaml
+      fast:
+        description: "Skip the queue $$ — regular API calls, answers at once, FULL price (2x the batch)"
+        type: boolean
+        default: false
   pull_request:
     types: [labeled, opened, synchronize, reopened]
     paths: ["examples/**"]
@@ -31,6 +36,8 @@ jobs:
     timeout-minutes: 120   # a batch is usually ready within an hour
     env:
       SUITE: ${{ github.event.inputs.suite || 'examples/safety-classifier/suite.yaml' }}
+      # The fast run only for a manual run with the box ticked; never for pull requests.
+      FAST: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.fast == 'true' }}
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
@@ -61,14 +68,19 @@ jobs:
           key: tcevals-${{ github.ref }}-${{ github.run_id }}
           restore-keys: tcevals-${{ github.ref }}-
 
-      - name: Run the suite (Message Batches)
+      - name: Run the suite (Message Batches, or the fast run if ticked)
         id: run
         if: steps.key.outputs.available == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           set +e
-          tcevals run "$SUITE" --label "${{ github.sha }}" --report report.html
+          mode=()
+          if [ "$FAST" = "true" ]; then
+            mode=(--fast)
+            echo "::warning::Fast run: regular API calls at the full price (2x the batch)."
+          fi
+          tcevals run "$SUITE" "${mode[@]}" --label "${{ github.sha }}" --report report.html
           code=$?
           tcevals report latest --format md -o summary.md
           echo "code=$code" >> "$GITHUB_OUTPUT"

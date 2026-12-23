@@ -20,7 +20,9 @@ pytest --cov                                       # coverage must stay >= 85%
   the official `anthropic` SDK, jinja2 (+ jsonschema for the json_schema scorer). No LangChain.
 - **Claude calls go through Message Batches by default** (SPEC §7.3). Regular Messages API
   calls exist only in the fast run (`--fast`, SPEC §7.4), enabled per invocation only — never
-  from `suite.yaml`, `--set` or the environment, never in CI. Do not add other paths.
+  from `suite.yaml`, `--set` or the environment. In CI only the manual run of `evals.yml` can use it,
+  through the "Skip the queue" checkbox (off by default; owner's decision 23.12.2026); pull requests
+  never do. Do not add other paths.
 - Never send `temperature`, `top_p`, `top_k` or assistant prefill to Claude: current models and
   API version `2026-10-21` reject them. Depth is controlled with `effort`.
 - Targets that talk to Claude only *build* requests (`build_request`); `batch.py` / `direct.py`

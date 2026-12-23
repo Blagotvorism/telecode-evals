@@ -66,7 +66,8 @@ tcevals report latest -o report.html
 - **The fast run** is an extra function for when you need an answer right away (checking a
   prompt edit on a few examples). It sends the very same requests as regular API calls and
   prints a price warning. It is enabled only by the `--fast` flag of one command — never from
-  `suite.yaml`, `--set` or the environment. The budget applies here too.
+  `suite.yaml`, `--set` or the environment. In GitHub Actions a manual run has a "Skip the queue"
+  box for the same thing; pull requests always use batches. The budget applies here too.
 - **Mock mode** answers with `meta.mock_output` (or `meta.mock.<step>` for chain steps, or
   `expected`); judges give a deterministic verdict. Used in tests, CI and demos.
 
