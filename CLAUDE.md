@@ -22,7 +22,8 @@ pytest --cov                                       # coverage must stay >= 85%
   calls exist only in the fast run (`--fast`, SPEC §7.4), enabled per invocation only — never
   from `suite.yaml`, `--set` or the environment. In CI only the manual run of `evals.yml` can use it,
   through the "Skip the queue" checkbox (off by default; owner's decision 23.12.2026); pull requests
-  never do. Do not add other paths.
+  never do. Do not add other paths. The manual run also has a `limit` field (first N examples;
+  `1` checks the key for a fraction of a cent — done 23.12.2026, run 51222822497, green).
 - Never send `temperature`, `top_p`, `top_k` or assistant prefill to Claude: current models and
   API version `2026-10-21` reject them. Depth is controlled with `effort`.
 - Targets that talk to Claude only *build* requests (`build_request`); `batch.py` / `direct.py`
